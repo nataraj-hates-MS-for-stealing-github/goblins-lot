@@ -89,38 +89,20 @@ namespace Script {
 		free(w_name);
 		LOG("Python " << Py_GetVersion());
 
-		// Don't use default search path.
+		// Prepending Goblins' Lot Python library dir to Python module search path
 		{
-		#ifdef WINDOWS
-			char pathsep = ';';
-		#else
-			char pathsep = ':';
-		#endif
-			fs::path libDir = (Paths::Get(Paths::GlobalData) / "lib");
+			fs::path fs_lib_dir = (Paths::Get(Paths::GlobalData) / "lib");
+			std::wstring w_lib_dir = fs_lib_dir.wstring(); // Python prefer wide character strings
 
-			std::string path = libDir.string();
-			path += pathsep;
+			LOG("Goblins' Lot Python Library Path = " << fs_lib_dir.string());
 
-			std::mbstate_t state = std::mbstate_t();
-			wchar_t * w_py_path = Py_GetPath();
-			char *py_path;
-			size_t py_path_len;
-			py_path_len = wcsrtombs(NULL, (const wchar_t**) &w_py_path, 0, &state);
-			py_path = (char *)malloc((py_path_len + 1) * sizeof(char));
-			wcsrtombs(py_path, (const wchar_t**) &w_py_path, py_path_len + 1, &state);
-			path += py_path; // When need common Python modules, use ones installed in the system
-			free(py_path);
+			PyObject *pathList = PySys_GetObject("path");
+			PyObject *py_lib_dir = PyUnicode_FromWideChar(w_lib_dir.c_str(), w_lib_dir.size());
+			if(! py_lib_dir) throw("Problems with creating py_lib_dir object");
 
-			LOG("Python Library Path = " << path);
-
-			wchar_t * w_path;
-			size_t w_path_len;
-			w_path_len = mbstowcs(NULL, path.c_str(), 0);
-			w_path = (wchar_t *)malloc((w_path_len + 1) * sizeof(wchar_t));
-			if (! w_path) throw("Out of memory"); //FIXME do proper out of memory case
-			mbstowcs(w_path, path.c_str(), w_path_len + 1);
-			PySys_SetPath(w_path);
-			free(w_path);
+			int res = PyList_Insert(pathList, 0, py_lib_dir);
+			if (res < 0) throw("Problems with adding py_lib_dir to path list");
+			Py_DECREF(py_lib_dir);
 		}
 
 		try {
