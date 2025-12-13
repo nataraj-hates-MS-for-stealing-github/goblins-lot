@@ -81,20 +81,14 @@ namespace Script {
 
 		py_config.isolated = 1; /* isolated mode recommended for embedded solution. See python docs */
 		py_config.site_import = 0; /* do not import site modules. (They call local modules "site modules" in python) */
+		py_config.program_name = Py_DecodeLocale(args[0].c_str(), NULL);  /* Should set current argv[0] as program_name */
+		if (! py_config.program_name) throw("Failed to decode program name");
 
 		PyStatus py_status = Py_InitializeFromConfig(&py_config);
 		if (PyStatus_Exception(py_status)) throw ("Error initializing python");
 
 		PyConfig_Clear(&py_config);
 
-		wchar_t * w_name;
-		size_t w_name_len;
-		w_name_len = mbstowcs(NULL, args[0].c_str(), 0);
-		w_name = (wchar_t *)malloc((w_name_len + 1) * sizeof(wchar_t));
-		if (! w_name) throw("Out of memory"); //FIXME do proper out of memory case
-		mbstowcs(w_name, args[0].c_str(), w_name_len + 1);
-		Py_SetProgramName(w_name);
-		free(w_name);
 		LOG("Python " << Py_GetVersion());
 
 		// Prepending Goblins' Lot Python library dir to Python module search path
