@@ -4,6 +4,16 @@
 
 * Added TAP test harness for the project (14923201)
 
+* Python related fixes:
+  - `imp` module is deprecated now (8d9bf2f9);
+  - Fix thread related problems with Python 3.12+ (8566e4cb);
+
+* Build system fixes:
+  - Change deprecated `PythonLibs` to `Python3` in cmake (e894dd8b);
+
+* Documentation improvements (5babc50c, a763f558, c9846835, 3bd66334, 6a564cf5);
+* Added an example of game mod (16d14188).
+
 ## version 0.241 (2024-07-14)
 
 Bugfix release
