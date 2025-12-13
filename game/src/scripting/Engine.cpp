@@ -70,14 +70,22 @@ namespace Script {
 	void Init(std::vector<std::string>& args) {
 		LOG("Initialising the engine.");
 
-		Py_NoSiteFlag = 1;
 		PyImport_AppendInittab((char*) "_weakref",  PyInit__weakref);
 		PyImport_AppendInittab((char*) "time",      PyInit_time);
 		PyImport_AppendInittab((char*) "_funtools", PyInit__functools);
 		PyImport_AppendInittab((char*) "zlib",      PyInit_zlib);
 		ExposeAPI();
 
-		Py_InitializeEx(0);
+		PyConfig py_config;
+		PyConfig_InitPythonConfig(&py_config);
+
+		py_config.isolated = 1; /* isolated mode recommended for embedded solution. See python docs */
+		py_config.site_import = 0; /* do not import site modules. (They call local modules "site modules" in python) */
+
+		PyStatus py_status = Py_InitializeFromConfig(&py_config);
+		if (PyStatus_Exception(py_status)) throw ("Error initializing python");
+
+		PyConfig_Clear(&py_config);
 
 		wchar_t * w_name;
 		size_t w_name_len;

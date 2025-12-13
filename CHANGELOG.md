@@ -8,6 +8,7 @@
   - `imp` module is deprecated now (8d9bf2f9);
   - Fix thread related problems with Python 3.12+ (8566e4cb);
   - Replace deprecated `PySys_SetPath` with modern code (87af5a11);
+  - Replace deprecated `Py_NoSiteFlag` with modern approach ();
 
 * Build system fixes:
   - Change deprecated `PythonLibs` to `Python3` in cmake (e894dd8b);
