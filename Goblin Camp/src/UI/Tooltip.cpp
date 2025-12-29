@@ -13,11 +13,10 @@
  
  You should have received a copy of the GNU General Public License 
  along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
 #include <libtcod.hpp>
 
-#include "UI/Tooltip.hpp"
+#include "Goblin/User/Interface/Tooltip.hpp"
 
 Tooltip* Tooltip::instance = 0;
 Tooltip* Tooltip::Inst() {

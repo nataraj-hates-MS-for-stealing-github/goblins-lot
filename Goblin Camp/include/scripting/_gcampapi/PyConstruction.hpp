@@ -15,19 +15,24 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <boost/weak_ptr.hpp>
+#include <memory>
 
 class Construction;
 
 namespace Script { namespace API {
-	struct PyConstruction {
-		PyConstruction(boost::weak_ptr<Construction>);
+	struct PyConstruction
+	{
+		PyConstruction(std::weak_ptr<Construction>);
+
 		py::tuple GetPosition();
+
 		std::string GetTypeString();
+
 		int GetType();
-		
+
 		static void Expose();
+
 	private:
-		boost::weak_ptr<Construction> construction;
+		std::weak_ptr<Construction> construction;
 	};
 }}

@@ -18,13 +18,13 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include <set>
 #include <string>
 #include <list>
-#include <boost/enable_shared_from_this.hpp>
+#include <memory>
 
-#include "UI/UIComponents.hpp"
-#include "UI/Tooltip.hpp"
+#include <Goblin/User/Interface/Panel.hpp>
+#include "Goblin/User/Interface/Tooltip.hpp"
 
-#include "Coordinate.hpp"
-#include "data/Serialization.hpp"
+#include "Goblin/Geometry/Coordinate.hpp"
+#include "Goblin/Config/Serialization.hpp"
 
 #define ENTITYHEIGHT 5
 
@@ -36,9 +36,10 @@ struct FlightPath {
 	int height;
 };
 
-class Entity: public boost::enable_shared_from_this<Entity> {
+class Entity : public std::enable_shared_from_this<Entity>
+{
 	GC_SERIALIZABLE_CLASS
-	
+
 protected:
 	Coordinate pos;
 	int uid;

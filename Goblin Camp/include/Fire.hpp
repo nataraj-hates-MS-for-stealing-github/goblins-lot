@@ -15,31 +15,37 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <boost/enable_shared_from_this.hpp>
+#include <memory>
 #include <libtcod.hpp>
 
-#include "data/Serialization.hpp"
-#include "Coordinate.hpp"
+#include "Goblin/Config/Serialization.hpp"
+#include "Goblin/Geometry/Coordinate.hpp"
 
 class Job;
 
-class FireNode : public boost::enable_shared_from_this<FireNode> {
+class FireNode : public std::enable_shared_from_this<FireNode>
+{
 	GC_SERIALIZABLE_CLASS
-	
+
 	Coordinate pos;
 	int graphic;
 	TCODColor color;
 	int temperature;
-	boost::weak_ptr<Job> waterJob;
+	std::weak_ptr<Job> waterJob;
 
 public:
 	FireNode(const Coordinate& = zero, int temperature = 0);
+
 	~FireNode();
 
 	void Update();
+
 	void Draw(Coordinate, TCODConsole*);
+
 	Coordinate Position();
+
 	void AddHeat(int);
+
 	int GetHeat();
 	void SetHeat(int);
 };

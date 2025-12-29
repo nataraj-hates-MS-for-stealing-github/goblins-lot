@@ -16,24 +16,22 @@
 #pragma once
 
 #include <string>
-#include <vector>
-
-#include <boost/function.hpp>
-#include <boost/bind.hpp>
-#include <boost/weak_ptr.hpp>
 #include <libtcod.hpp>
 
-#include "UIComponents.hpp"
-#include "Dialog.hpp"
-#include "Grid.hpp"
+#include "Goblin/User/Interface/Dialog.hpp"
+#include "Goblin/User/Interface/Grid.hpp"
 
-class StockManagerDialog : public Dialog {
+class StockManagerDialog : public Dialog
+{
 private:
 	std::string filter;
-	Grid *grid;
+	Grid* grid;
 public:
 	StockManagerDialog();
+
 	static Dialog* stocksDialog;
+
 	static Dialog* StocksDialog();
+
 	std::string GetFilter();
 };

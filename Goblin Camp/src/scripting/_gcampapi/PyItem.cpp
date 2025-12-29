@@ -13,32 +13,40 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include <boost/python/detail/wrap_python.hpp>
 #include <boost/python.hpp>
+
 namespace py = boost::python;
 
-#include "scripting/_gcampapi/PyItem.hpp"
-#include "Item.hpp"
-#include "Coordinate.hpp"
-#include "Logger.hpp"
+#include "Goblin/Scripting/API/PyItem.hpp"
+#include "Goblin/Entity/Item.hpp"
+#include "Goblin/Geometry/Coordinate.hpp"
+#include "Goblin/Log/Logger.hpp"
 
-namespace Script { namespace API {
-	#define ITEM_ALIVE(var) boost::shared_ptr<Item> var = item.lock()
-	
-	PyItem::PyItem(boost::weak_ptr<Item> item) : item(item) {
-	}
-	
-	py::tuple PyItem::GetPosition() {
-		if (ITEM_ALIVE(ptr)) {
-			Coordinate coords = ptr->Position();
-			return py::make_tuple(coords.X(), coords.Y());
-		} else {
-			LOG("WARNING: ITEM POINTER LOST");
-			return py::make_tuple(py::object(), py::object());
+namespace Script
+{
+	namespace API
+	{
+#define ITEM_ALIVE(var) std::shared_ptr<Item> var = item
+
+		PyItem::PyItem(std::shared_ptr<Item> item) : item(item)
+		{
 		}
+
+		py::tuple PyItem::GetPosition()
+		{
+			if (ITEM_ALIVE(ptr))
+			{
+				Coordinate coords = ptr->Position();
+				return py::make_tuple(coords.X(), coords.Y());
+			}
+			else
+			{
+				LOG("WARNING: ITEM POINTER LOST");
+				return py::make_tuple(py::object(), py::object());
+			}
 	}
 	
 	bool PyItem::SetPosition(int x, int y) {

@@ -13,44 +13,49 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <boost/algorithm/string.hpp>
 #include <boost/serialization/map.hpp>
 #include <boost/serialization/shared_ptr.hpp>
 
-#include "Random.hpp"
-#include "Stockpile.hpp"
-#include "Game.hpp"
-#include "Map.hpp"
-#include "StockManager.hpp"
-#include "Camp.hpp"
-#include "Stats.hpp"
-#include "JobManager.hpp"
+#include "Goblin/Math/Random.hpp"
+#include "Goblin/Mechanism/Stockpile.hpp"
+#include "Goblin/Util/Game.hpp"
+#include "Goblin/Eden/Map.hpp"
+#include "Goblin/Mechanism/StockManager.hpp"
+#include "Goblin/Mechanism/Camp.hpp"
+#include "Goblin/Mechanism/Stats.hpp"
+#include "Goblin/Task/JobManager.hpp"
 
 //find a tile adjacent to p which belongs to Stockpile uid
-static bool FindAdjacentTo(const Coordinate& p, int uid, Coordinate *out);
+static bool FindAdjacentTo(const Coordinate& p, int uid, Coordinate* out);
+
 static bool IsAdjacentTo(const Coordinate& p, int uid);
 
 Stockpile::Stockpile(ConstructionType type, int newSymbol, Coordinate target) :
-	Construction(type, target),
-	symbol(newSymbol),
-	a(target),
-	b(target)
+		Construction(type, target),
+		symbol(newSymbol),
+		a(target),
+		b(target)
 {
 	condition = maxCondition;
-	reserved.insert(std::pair<Coordinate,bool>(target,false));
-	Container *container = new Container(target, -1, 1000, -1);
+	reserved.insert(std::pair<Coordinate, bool>(target, false));
+	Container* container = new Container(target, -1, 1000, -1);
 	container->AddListener(this);
-	containers.insert(std::pair<Coordinate,boost::shared_ptr<Container> >(target, boost::shared_ptr<Container>(container)));
+	containers.insert(
+			std::pair<Coordinate, std::shared_ptr<Container> >(target, std::shared_ptr<Container>(container)));
 
-	for (int i = 0; i < Game::ItemCatCount; ++i) {
-		amount.insert(std::pair<ItemCategory, int>(i,0));
-		allowed.insert(std::pair<ItemCategory, bool>(i,true));
-		if (Item::Categories[i].parent >= 0 && boost::iequals(Item::Categories[Item::Categories[i].parent].GetName(), "Container")) {
-			limits.insert(std::pair<ItemCategory, int>(i,100));
-			demand.insert(std::pair<ItemCategory, int>(i,0)); //Initial demand for each container is 0
-			lastDemandBalance.insert(std::pair<ItemCategory, int>(i,0));
+	for (int i = 0; i < Game::ItemCatCount; ++i)
+	{
+		amount.insert(std::pair<ItemCategory, int>(i, 0));
+		allowed.insert(std::pair<ItemCategory, bool>(i, true));
+		if (Item::Categories[i].parent >= 0 &&
+			boost::iequals(Item::Categories[Item::Categories[i].parent].GetName(), "Container"))
+		{
+			limits.insert(std::pair<ItemCategory, int>(i, 100));
+			demand.insert(std::pair<ItemCategory, int>(i, 0)); //Initial demand for each container is 0
+			lastDemandBalance.insert(std::pair<ItemCategory, int>(i, 0));
 		}
 	}
 	Camp::Inst()->UpdateCenter(Center(), true);
@@ -58,15 +63,20 @@ Stockpile::Stockpile(ConstructionType type, int newSymbol, Coordinate target) :
 	Stats::Inst()->ConstructionBuilt(Construction::Presets[type].name);
 }
 
-Stockpile::~Stockpile() {
+Stockpile::~Stockpile()
+{
 	//Loop through all the containers
-	for (std::map<Coordinate, boost::shared_ptr<Container> >::iterator conti = containers.begin(); conti != containers.end(); ++conti) {
+	for (auto&[coordinate, container] : containers)
+	{
 		//Loop through all the items in the containers
-		for (std::set<boost::weak_ptr<Item> >::iterator itemi = conti->second->begin(); itemi != conti->second->end(); ++itemi) {
+		for (auto& itemi : *container)
+		{
 			//If the item is also a container, remove 'this' as a listener
-			if (itemi->lock() && itemi->lock()->IsCategory(Item::StringToItemCategory("Container"))) {
-				if (boost::dynamic_pointer_cast<Container>(itemi->lock())) {
-					boost::shared_ptr<Container> container = boost::static_pointer_cast<Container>(itemi->lock());
+			if (itemi && itemi->IsCategory(Item::StringToItemCategory("Container")))
+			{
+				if (std::dynamic_pointer_cast<Container>(itemi))
+				{
+					std::shared_ptr<Container> container = std::static_pointer_cast<Container>(itemi);
 					container->RemoveListener(this);
 				}
 			}
@@ -93,53 +103,67 @@ void Stockpile::SetMap(Map* map) {
 int Stockpile::Build() {return 1;}
 
 //TODO: Remove repeated code
-boost::weak_ptr<Item> Stockpile::FindItemByCategory(ItemCategory cat, int flags, int value) {
+std::shared_ptr<Item> Stockpile::FindItemByCategory(ItemCategory cat, int flags, int value)
+{
 
 	//These two are used only for MOSTDECAYED
 	int decay = -1;
-	boost::shared_ptr<Item> savedItem;
+	std::shared_ptr<Item> savedItem;
 
 	int itemsFound = 0; /*This keeps track of how many items we've found of the right category,
 						we can use this to know when we've searched through all of the items*/
 
-	for (std::map<Coordinate, boost::shared_ptr<Container> >::iterator conti = containers.begin(); 
-		conti != containers.end() && itemsFound < amount[cat]; ++conti) {
-		if (conti->second && !conti->second->empty()) {
-			boost::weak_ptr<Item> witem = *conti->second->begin();
-			if (boost::shared_ptr<Item> item = witem.lock()) {
-				if (item->IsCategory(cat) && !item->Reserved()) {
+	for (std::map<Coordinate, std::shared_ptr<Container> >::iterator conti = containers.begin();
+		 conti != containers.end() && itemsFound < amount[cat]; ++conti)
+	{
+		if (conti->second && !conti->second->empty())
+		{
+			std::shared_ptr<Item> witem = *conti->second->begin();
+			if (std::shared_ptr<Item> item = witem)
+			{
+				if (item->IsCategory(cat) && !item->Reserved())
+				{
 					//The item is the one we want, check that it fullfills all the requisite flags
 					++itemsFound;
 
-					if (flags & NOTFULL && boost::dynamic_pointer_cast<Container>(item)) {
-						boost::shared_ptr<Container> container = boost::static_pointer_cast<Container>(item);
+					if (flags & NOTFULL && std::dynamic_pointer_cast<Container>(item))
+					{
+						std::shared_ptr<Container> container = std::static_pointer_cast<Container>(item);
 						//value represents bulk in this case. Needs to check Full() because bulk=value=0 is a possibility
 						if (container->Full() || container->Capacity() < value) continue;
 					}
 
-					if (flags & BETTERTHAN) {
+					if (flags & BETTERTHAN)
+					{
 						if (item->RelativeValue() <= value) continue;
-					} 
+					}
 
-					if (flags & APPLYMINIMUMS) {
+					if (flags & APPLYMINIMUMS)
+					{
 						/*For now this only affects seeds. With this flag set don't return
 						seeds if at or below the set minimum for them*/
-						if (item->IsCategory(Item::StringToItemCategory("Seed"))) {
+						if (item->IsCategory(Item::StringToItemCategory("Seed")))
+						{
 							if (StockManager::Inst()->TypeQuantity(item->Type()) <=
 								StockManager::Inst()->Minimum(item->Type()))
 								continue;
 						}
-					} 
-
-					if (flags & EMPTY && boost::dynamic_pointer_cast<Container>(item)) {
-						if (!boost::static_pointer_cast<Container>(item)->empty() ||
-							boost::static_pointer_cast<Container>(item)->GetReservedSpace() > 0) continue;
 					}
 
-					if (flags & MOSTDECAYED) {
+					if (flags & EMPTY && std::dynamic_pointer_cast<Container>(item))
+					{
+						if (!std::static_pointer_cast<Container>(item)->empty() ||
+							std::static_pointer_cast<Container>(item)->GetReservedSpace() > 0)
+							continue;
+					}
+
+					if (flags & MOSTDECAYED)
+					{
 						int itemDecay = item->GetDecay();
-						if (flags & AVOIDGARBAGE && item->IsCategory(Item::StringToItemCategory("Garbage"))) itemDecay += 100;
-						if (decay == -1 || decay > itemDecay) { //First item or closer to decay
+						if (flags & AVOIDGARBAGE && item->IsCategory(Item::StringToItemCategory("Garbage")))
+							itemDecay += 100;
+						if (decay == -1 || decay > itemDecay)
+						{ //First item or closer to decay
 							decay = itemDecay;
 							savedItem = item;
 						}
@@ -148,40 +172,50 @@ boost::weak_ptr<Item> Stockpile::FindItemByCategory(ItemCategory cat, int flags,
 
 					return item;
 
-				} else if (boost::dynamic_pointer_cast<Container>(item)) {
+				}
+				else if (std::dynamic_pointer_cast<Container>(item))
+				{
 					//This item is not the one we want, but it might contain what we're looking for.
-					boost::weak_ptr<Container> cont = boost::static_pointer_cast<Container>(item);
+					std::weak_ptr<Container> cont = std::static_pointer_cast<Container>(item);
 
-					for (std::set<boost::weak_ptr<Item> >::iterator itemi = cont.lock()->begin(); itemi != cont.lock()->end(); ++itemi) {
-						boost::shared_ptr<Item> innerItem(itemi->lock());
-						if (innerItem && innerItem->IsCategory(cat) && !innerItem->Reserved()) {
+					for (auto& itemi : *(cont.lock()))
+					{
+						if (itemi && itemi->IsCategory(cat) && !itemi->Reserved())
+						{
 
 							++itemsFound;
 
-							if (flags & BETTERTHAN) {
-								if (innerItem->RelativeValue() <= value) continue;
+							if (flags & BETTERTHAN)
+							{
+								if (itemi->RelativeValue() <= value) continue;
 							}
-							if (flags & APPLYMINIMUMS) {
+							if (flags & APPLYMINIMUMS)
+							{
 								/*For now this only affects seeds. With this flag set don't return
 								seeds if at or below the set minimum for them*/
-								if (innerItem->IsCategory(Item::StringToItemCategory("Seed"))) {
-									if (StockManager::Inst()->TypeQuantity(innerItem->Type()) <=
-										StockManager::Inst()->Minimum(innerItem->Type())) 
-											continue;
+								if (itemi->IsCategory(Item::StringToItemCategory("Seed")))
+								{
+									if (StockManager::Inst()->TypeQuantity(itemi->Type()) <=
+										StockManager::Inst()->Minimum(itemi->Type()))
+										continue;
 								}
 							}
 
-							if (flags & MOSTDECAYED) {
-								int itemDecay = innerItem->GetDecay();
-								if (flags & AVOIDGARBAGE && innerItem->IsCategory(Item::StringToItemCategory("Garbage"))) itemDecay += 100;
-								if (decay == -1 || decay > itemDecay) { //First item or closer to decay
+							if (flags & MOSTDECAYED)
+							{
+								int itemDecay = itemi->GetDecay();
+								if (flags & AVOIDGARBAGE &&
+									itemi->IsCategory(Item::StringToItemCategory("Garbage")))
+									itemDecay += 100;
+								if (decay == -1 || decay > itemDecay)
+								{ //First item or closer to decay
 									decay = itemDecay;
-									savedItem = innerItem;
+									savedItem = itemi;
 								}
 								continue; //Always continue, we need to look through all the items
 							}
-							
-							return innerItem;
+
+							return itemi;
 						}
 					}
 				}
@@ -192,91 +226,115 @@ boost::weak_ptr<Item> Stockpile::FindItemByCategory(ItemCategory cat, int flags,
 	return savedItem;
 }
 
-boost::weak_ptr<Item> Stockpile::FindItemByType(ItemType typeValue, int flags, int value) {
+std::shared_ptr<Item> Stockpile::FindItemByType(const ItemType typeValue, const int flags, const int value)
+{
 
 	//These two are used only for MOSTDECAYED
 	int decay = -1;
-	boost::shared_ptr<Item> savedItem;
+	std::shared_ptr<Item> savedItem;
 
 	int itemsFound = 0; //This keeps track of how many items we've found of the right category
 	ItemCategory cat = *Item::Presets[typeValue].categories.begin(); /*Choose whatever happens to be the first
 																	 category. This'll give us an inaccurate
 																	 count, but it'll still make this faster*/
 
-	for (std::map<Coordinate, boost::shared_ptr<Container> >::iterator conti = containers.begin(); 
-		conti != containers.end() && itemsFound < amount[cat]; ++conti) {
-		if (!conti->second->empty()) {
-			boost::weak_ptr<Item> witem = *conti->second->begin();
-			if (boost::shared_ptr<Item> item = witem.lock()) {
-				if (item->Type() == typeValue && !item->Reserved()) {
+	for (std::map<Coordinate, std::shared_ptr<Container> >::iterator conti = containers.begin();
+		 conti != containers.end() && itemsFound < amount[cat]; ++conti)
+	{
+		if (!conti->second->empty())
+		{
+			std::shared_ptr<Item> witem = *conti->second->begin();
+			if (std::shared_ptr<Item> item = witem)
+			{
+				if (item->Type() == typeValue && !item->Reserved())
+				{
 					++itemsFound;
-					if (flags & NOTFULL && boost::dynamic_pointer_cast<Container>(item)) {
-						boost::shared_ptr<Container> container = boost::static_pointer_cast<Container>(item);
+					if (flags & NOTFULL && std::dynamic_pointer_cast<Container>(item))
+					{
+						std::shared_ptr<Container> container = std::static_pointer_cast<Container>(item);
 						//value represents bulk in this case
 						if (container->Full() || container->Capacity() < value) continue;
 					}
 
-					if (flags & BETTERTHAN) {
+					if (flags & BETTERTHAN)
+					{
 						if (item->RelativeValue() <= value) continue;
-					} 
+					}
 
-					if (flags & APPLYMINIMUMS) {
+					if (flags & APPLYMINIMUMS)
+					{
 						/*For now this only affects seeds. With this flag set don't return
 						seeds if at or below the set minimum for them*/
-						if (item->IsCategory(Item::StringToItemCategory("Seed"))) {
+						if (item->IsCategory(Item::StringToItemCategory("Seed")))
+						{
 							if (StockManager::Inst()->TypeQuantity(item->Type()) <=
 								StockManager::Inst()->Minimum(item->Type()))
 								continue;
 						}
-					} 
-
-					if (flags & EMPTY && boost::dynamic_pointer_cast<Container>(item)) {
-						if (!boost::static_pointer_cast<Container>(item)->empty() ||
-							boost::static_pointer_cast<Container>(item)->GetReservedSpace() > 0) continue;
 					}
 
-					if (flags & MOSTDECAYED) {
+					if (flags & EMPTY && std::dynamic_pointer_cast<Container>(item))
+					{
+						if (!std::static_pointer_cast<Container>(item)->empty() ||
+							std::static_pointer_cast<Container>(item)->GetReservedSpace() > 0)
+							continue;
+					}
+
+					if (flags & MOSTDECAYED)
+					{
 						int itemDecay = item->GetDecay();
-						if (flags & AVOIDGARBAGE && item->IsCategory(Item::StringToItemCategory("Garbage"))) itemDecay += 100;
-						if (decay == -1 || decay > itemDecay) { //First item or closer to decay
+						if (flags & AVOIDGARBAGE && item->IsCategory(Item::StringToItemCategory("Garbage")))
+							itemDecay += 100;
+						if (decay == -1 || decay > itemDecay)
+						{ //First item or closer to decay
 							decay = itemDecay;
 							savedItem = item;
 						}
 						continue; //Always continue, we need to look through all the items
 					}
-					
+
 					return item;
-				} else if (boost::dynamic_pointer_cast<Container>(item)) {
-					boost::weak_ptr<Container> cont = boost::static_pointer_cast<Container>(item);
-					for (std::set<boost::weak_ptr<Item> >::iterator itemi = cont.lock()->begin(); itemi != cont.lock()->end(); ++itemi) {
-						boost::shared_ptr<Item> innerItem(itemi->lock());
-						if (innerItem && innerItem->Type() == typeValue && !innerItem->Reserved()) {
+				}
+				else if (std::dynamic_pointer_cast<Container>(item))
+				{
+					std::weak_ptr<Container> cont = std::static_pointer_cast<Container>(item);
+					for (auto& itemi : *(cont.lock()))
+					{
+						if (itemi && itemi->Type() == typeValue && !itemi->Reserved())
+						{
 							++itemsFound;
-							if (flags & BETTERTHAN) {
-								if (innerItem->RelativeValue() <= value) continue;
+							if (flags & BETTERTHAN)
+							{
+								if (itemi->RelativeValue() <= value) continue;
 							}
 
-							if (flags & APPLYMINIMUMS) {
+							if (flags & APPLYMINIMUMS)
+							{
 								/*For now this only affects seeds. With this flag set don't return
 								seeds if at or below the set minimum for them*/
-								if (innerItem->IsCategory(Item::StringToItemCategory("Seed"))) {
-									if (StockManager::Inst()->TypeQuantity(innerItem->Type()) <=
-										StockManager::Inst()->Minimum(innerItem->Type())) 
+								if (itemi->IsCategory(Item::StringToItemCategory("Seed")))
+								{
+									if (StockManager::Inst()->TypeQuantity(itemi->Type()) <=
+										StockManager::Inst()->Minimum(itemi->Type()))
 										continue;
-								} 
+								}
 							}
 
-							if (flags & MOSTDECAYED) {
-								int itemDecay = innerItem->GetDecay();
-								if (flags & AVOIDGARBAGE && innerItem->IsCategory(Item::StringToItemCategory("Garbage"))) itemDecay += 100;
-								if (decay == -1 || decay > itemDecay) { //First item or closer to decay
+							if (flags & MOSTDECAYED)
+							{
+								int itemDecay = itemi->GetDecay();
+								if (flags & AVOIDGARBAGE &&
+									itemi->IsCategory(Item::StringToItemCategory("Garbage")))
+									itemDecay += 100;
+								if (decay == -1 || decay > itemDecay)
+								{ //First item or closer to decay
 									decay = itemDecay;
-									savedItem = innerItem;
+									savedItem = itemi;
 								}
 								continue; //Always continue, we need to look through all the items
 							}
 
-							return innerItem;
+							return itemi;
 						}
 					}
 				}
@@ -300,19 +358,19 @@ int Stockpile::Expand(Coordinate from, Coordinate to) {
 					&& IsAdjacentTo(p,uid))
 				{
 					//Current tile is walkable, buildable, and adjacent to the current stockpile
-					map->SetConstruction(p,uid);
-					map->SetBuildable(p,false);
-					map->SetTerritory(p,true);
-					
+					map->SetConstruction(p, uid);
+					map->SetBuildable(p, false);
+					map->SetTerritory(p, true);
+
 					//Update corner values to contain p
 					a = Coordinate::min(a, p);
 					b = Coordinate::max(b, p);
 
-					reserved.insert(std::pair<Coordinate,bool>(p,false));
-					boost::shared_ptr<Container> container = boost::shared_ptr<Container>(new Container(p, -1, 1000, -1));
+					reserved.insert(std::pair<Coordinate, bool>(p, false));
+					std::shared_ptr<Container> container = std::shared_ptr<Container>(new Container(p, -1, 1000, -1));
 					container->AddListener(this);
-					containers.insert(std::pair<Coordinate,boost::shared_ptr<Container> >(p, container));
-					
+					containers.insert(std::pair<Coordinate, std::shared_ptr<Container> >(p, container));
+
 					//Update color
 					colors.insert(std::pair<Coordinate, TCODColor>(p, TCODColor::lerp(color, map->GetColor(p), 0.75f)));
 					++expansion;
@@ -343,12 +401,15 @@ void Stockpile::Draw(Coordinate upleft, TCODConsole* console) {
 						console->setCharForeground(screenx, screeny, colors[p]);
 						console->setChar(screenx, screeny, (graphic[1]));
 
-						if (!containers[p]->empty()) {
-							boost::weak_ptr<Item> item = *containers[p]->begin();
-							if (item.lock()) {
-								item.lock()->Draw(upleft, console);
+						if (!containers[p]->empty())
+						{
+							std::shared_ptr<Item> item = *containers[p]->begin();
+							if (item)
+							{
+								item->Draw(upleft, console);
 								TCODColor bgColor = console->getCharBackground(screenx, screeny);
-								bgColor.setValue(std::min(1.0, static_cast<double>(bgColor.getValue() - ((cos(strobe) - 1) / 10))));
+								bgColor.setValue(std::min(1.0,
+										static_cast<double>(bgColor.getValue() - ((cos(strobe) - 1) / 10))));
 								console->setCharBackground(screenx, screeny, bgColor);
 							}
 						}
@@ -364,8 +425,9 @@ bool Stockpile::Allowed(ItemCategory cat) {
 
 //Return true if any given category is allowed, this allows stockpiles to take axes, even if slashing weapons are disallowed for ex.
 bool Stockpile::Allowed(std::set<ItemCategory> cats) {
-	for (std::set<ItemCategory>::iterator cati = cats.begin(); cati != cats.end(); ++cati) {
-		if (Allowed(*cati)) return true;
+	for (auto& category : cats)
+	{
+		if (Allowed(category)) return true;
 	}
 	return false;
 }
@@ -394,16 +456,19 @@ bool Stockpile::Full(ItemType itemType) {
 	for (int ix = a.X() - 1; ix <= b.X() + 1; ++ix) {
 		for (int iy = a.Y() - 1; iy <= b.Y() + 1; ++iy) {
 			Coordinate p(ix,iy);
-			if (map->GetConstruction(p) == uid) {
+			if (map->GetConstruction(p) == uid)
+			{
 				//If theres a free space then it obviously is not full
 				if (containers[p]->empty() && !reserved[p]) return false;
 
 				//Check if a container exists for this ItemCategory that isn't full
-				boost::weak_ptr<Item> item = containers[p]->GetFirstItem();
-				if (item.lock() && item.lock()->IsCategory(Item::StringToItemCategory("Container"))) {
-					boost::shared_ptr<Container> container = boost::static_pointer_cast<Container>(item.lock());
-					if (type != -1 && container->IsCategory(Item::Presets[itemType].fitsin) && 
-						container->Capacity() >= Item::Presets[itemType].bulk) return false;
+				std::shared_ptr<Item> item = containers[p]->GetFirstItem();
+				if (item && item->IsCategory(Item::StringToItemCategory("Container")))
+				{
+					std::shared_ptr<Container> container = std::static_pointer_cast<Container>(item);
+					if (type != -1 && container->IsCategory(Item::Presets[itemType].fitsin) &&
+						container->Capacity() >= Item::Presets[itemType].bulk)
+						return false;
 				}
 			} else if (map->IsBuildable(p)
 					   && Construction::Presets[type].tileReqs.find(map->GetType(p)) != Construction::Presets[type].tileReqs.end()
@@ -418,9 +483,11 @@ bool Stockpile::Full(ItemType itemType) {
 Coordinate Stockpile::FreePosition() {
 	if (containers.size() > 0) {
 		//First attempt to find a random position
-		for (int i = 0; i < std::max(1, (signed int)containers.size()/4); ++i) {
-			std::map<Coordinate, boost::shared_ptr<Container> >::iterator conti = boost::next(containers.begin(), Random::ChooseIndex(containers));
-			if (conti != containers.end() && conti->second && conti->second->empty() && !reserved[conti->first]) 
+		for (int i = 0; i < std::max(1, (signed int)containers.size()/4); ++i)
+		{
+			std::map<Coordinate, std::shared_ptr<Container> >::iterator conti = boost::next(containers.begin(),
+					Random::ChooseIndex(containers));
+			if (conti != containers.end() && conti->second && conti->second->empty() && !reserved[conti->first])
 				return conti->first;
 		}
 		//If that fails still iterate through each position because a free position _should_ exist
@@ -467,22 +534,25 @@ void Stockpile::ReserveSpot(Coordinate pos, bool val, ItemType type) {
 	Also update demand so that too many items aren't brought here instead of
 	elsewhere that might demand them as well*/
 	if (type >= 0) {
-		for (std::set<ItemCategory>::iterator cati = Item::Presets[type].categories.begin();
-			cati != Item::Presets[type].categories.end(); ++cati) {
-				if (GetLimit(*cati) >= 0) {
-					amount[*cati] += val ? 1 : -1;
-				}
+		for (auto& cati : Item::Presets[type].categories)
+		{
+			if (GetLimit(cati) >= 0)
+			{
+				amount[cati] += val ? 1 : -1;
+			}
 		}
 
 		//We only care about container demand, and they all have _1_ specific category (TODO: They might not)
 		ItemCategory category = *Item::Presets[type].specificCategories.begin();
-		if (demand.find(category) != demand.end()) {
+		if (demand.find(category) != demand.end())
+		{
 			demand[category] -= (Item::Presets[type].container * (val ? 1 : -1));
 		}
 	}
 }
 
-boost::weak_ptr<Container> Stockpile::Storage(Coordinate pos) {
+std::weak_ptr<Container> Stockpile::Storage(Coordinate pos)
+{
 	return containers[pos];
 }
 
@@ -521,29 +591,37 @@ void Stockpile::SetAllAllowed(bool nallowed) {
 	Game::Inst()->RefreshStockpiles();
 }
 
-void Stockpile::ItemAdded(boost::weak_ptr<Item> witem) {
-	if (boost::shared_ptr<Item> item = witem.lock()) {
-		std::set<ItemCategory> categories = Item::Presets[item->Type()].categories;
-		for(std::set<ItemCategory>::iterator it = categories.begin(); it != categories.end(); it++) {
-			amount[*it] = amount[*it] + 1;
+void Stockpile::ItemAdded(std::shared_ptr<Item> witem)
+{
+	if (std::shared_ptr<Item> item = witem)
+	{
+		std::set <ItemCategory> categories = Item::Presets[item->Type()].categories;
+		for (auto& it : categories)
+		{
+			amount[it] = amount[it] + 1;
 		}
 
 		//Increase container demand for each containable item
-		if (Item::Presets[item->Type()].fitsin >= 0) {
+		if (Item::Presets[item->Type()].fitsin >= 0)
+		{
 			++demand[Item::Presets[item->Type()].fitsin];
-			if (std::abs(demand[Item::Presets[item->Type()].fitsin] - lastDemandBalance[Item::Presets[item->Type()].fitsin]) > 10) {
-				Game::Inst()->RebalanceStockpiles(Item::Presets[item->Type()].fitsin, 
-					boost::static_pointer_cast<Stockpile>(shared_from_this()));
+			if (std::abs(demand[Item::Presets[item->Type()].fitsin] -
+						 lastDemandBalance[Item::Presets[item->Type()].fitsin]) > 10)
+			{
+				Game::Inst()->RebalanceStockpiles(Item::Presets[item->Type()].fitsin,
+						std::static_pointer_cast<Stockpile>(shared_from_this()));
 				lastDemandBalance[Item::Presets[item->Type()].fitsin] = demand[Item::Presets[item->Type()].fitsin];
 			}
 		}
 
-		if(item->IsCategory(Item::StringToItemCategory("Container"))) {
+		if(item->IsCategory(Item::StringToItemCategory("Container")))
+		{
 
 			//"Add" each item inside a container as well
-			boost::shared_ptr<Container> container = boost::static_pointer_cast<Container>(item);
-			for(std::set<boost::weak_ptr<Item> >::iterator i = container->begin(); i != container->end(); i++) {
-				ItemAdded(*i);
+			std::shared_ptr <Container> container = std::static_pointer_cast<Container>(item);
+			for (auto& _item : *container)
+			{
+				ItemAdded(_item);
 			}
 			container->AddListener(this);
 
@@ -564,15 +642,19 @@ void Stockpile::ItemAdded(boost::weak_ptr<Item> witem) {
 	}
 }
 
-void Stockpile::ItemRemoved(boost::weak_ptr<Item> witem) {
-	if (boost::shared_ptr<Item> item = witem.lock()) {
+void Stockpile::ItemRemoved(std::shared_ptr<Item> witem)
+{
+	if (std::shared_ptr<Item> item = witem)
+	{
 
 		//"Remove" each item inside a container
-		if(item->IsCategory(Item::StringToItemCategory("Container"))) {
-			boost::shared_ptr<Container> container = boost::static_pointer_cast<Container>(item);
+		if (item->IsCategory(Item::StringToItemCategory("Container")))
+		{
+			std::shared_ptr <Container> container = std::static_pointer_cast<Container>(item);
 			container->RemoveListener(this);
-			for(std::set<boost::weak_ptr<Item> >::iterator i = container->begin(); i != container->end(); i++) {
-				ItemRemoved(*i);
+			for (auto& _item : *container)
+			{
+				ItemRemoved(_item);
 			}
 
 			//Increase demand for the container by how much it can hold
@@ -584,9 +666,10 @@ void Stockpile::ItemRemoved(boost::weak_ptr<Item> witem) {
 		if (Item::Presets[item->Type()].fitsin >= 0)
 			--demand[Item::Presets[item->Type()].fitsin];
 
-		std::set<ItemCategory> categories = Item::Presets[item->Type()].categories;
-		for(std::set<ItemCategory>::iterator it = categories.begin(); it != categories.end(); it++) {
-			amount[*it] = amount[*it] - 1;
+		std::set <ItemCategory> categories = Item::Presets[item->Type()].categories;
+		for (auto& itemCategory : categories)
+		{
+			amount[itemCategory] = amount[itemCategory] - 1;
 		}
 	}
 }
@@ -599,40 +682,55 @@ struct AmountCompare {
 
 void Stockpile::GetTooltip(int x, int y, Tooltip *tooltip) {
 	if (containers.find(Coordinate(x,y)) != containers.end()) {
-		if(!containers[Coordinate(x, y)]->empty()) {
-			boost::weak_ptr<Item> item = containers[Coordinate(x, y)]->GetFirstItem();
-			if(item.lock()) {
-				item.lock()->GetTooltip(x, y, tooltip);
+		if(!containers[Coordinate(x, y)]->empty())
+		{
+			std::shared_ptr<Item> item = containers[Coordinate(x, y)]->GetFirstItem();
+			if (item)
+			{
+				item->GetTooltip(x, y, tooltip);
 			}
 		}
 	}
 
 	tooltip->AddEntry(TooltipEntry(name, TCODColor::white));
 	std::vector<std::pair<ItemCategory, int> > vecView = std::vector<std::pair<ItemCategory, int> >();
-	for(std::map<ItemCategory, int>::iterator it = amount.begin(); it != amount.end(); it++) {
-		if(Item::Categories[it->first].parent < 0 && it->second > 0) {
-			vecView.push_back(*it);
+	for (auto&[itemCategory, amount] : amount)
+	{
+		if (Item::Categories[itemCategory].parent < 0 && amount > 0)
+		{
+			vecView.push_back({ itemCategory, amount });
 		}
 	}
-	if(!vecView.empty()) {
+	if (!vecView.empty())
+	{
 		std::sort(vecView.begin(), vecView.end(), AmountCompare());
 		int count = 0;
-		for(size_t i = 0; i < vecView.size(); i++) {
-			if(++count > 30) {
+		for (size_t i = 0; i < vecView.size(); i++)
+		{
+			if (++count > 30)
+			{
 				tooltip->AddEntry(TooltipEntry(" ...", TCODColor::grey));
 				return;
 			}
-			tooltip->AddEntry(TooltipEntry((boost::format(" %s x%d") % Item::ItemCategoryToString(vecView[i].first) % vecView[i].second).str(), TCODColor::grey));
+			tooltip->AddEntry(TooltipEntry(
+					(boost::format(" %s x%d") % Item::ItemCategoryToString(vecView[i].first) % vecView[i].second).str(),
+					TCODColor::grey));
 
-			for(std::vector<ItemCat>::iterator cati = Item::Categories.begin(); cati != Item::Categories.end(); cati++) {
-				if(cati->parent >= 0 && Item::StringToItemCategory(Item::Categories[cati->parent].GetName()) == vecView[i].first) {
-					int amt = amount[Item::StringToItemCategory(cati->GetName())];
-					if (amt > 0) {
-						if(++count > 30) {
+			for (auto& category : Item::Categories)
+			{
+				if (category.parent >= 0 &&
+					Item::StringToItemCategory(Item::Categories[category.parent].GetName()) == vecView[i].first)
+				{
+					int amt = amount[Item::StringToItemCategory(category.GetName())];
+					if (amt > 0)
+					{
+						if (++count > 30)
+						{
 							tooltip->AddEntry(TooltipEntry(" ...", TCODColor::grey));
 							return;
 						}
-						tooltip->AddEntry(TooltipEntry((boost::format("	 %s x%d") % cati->GetName() % amt).str(), TCODColor::grey));
+						tooltip->AddEntry(TooltipEntry((boost::format("	 %s x%d") % category.GetName() % amt).str(),
+								TCODColor::grey));
 					}
 				}
 			}
@@ -644,10 +742,11 @@ Coordinate Stockpile::Center() {
 	return Coordinate((a.X() + b.X() - 1) / 2, (a.Y() + b.Y() - 1) / 2);
 }
 
-void Stockpile::TranslateInternalContainerListeners() {
-	for (std::map<Coordinate, boost::shared_ptr<Container> >::iterator it = containers.begin();
-		it != containers.end(); ++it) {
-			it->second->TranslateContainerListeners();
+void Stockpile::TranslateInternalContainerListeners()
+{
+	for (auto&[coordinate, container] : containers)
+	{
+		container->TranslateContainerListeners();
 	}
 }
 
@@ -685,17 +784,22 @@ void Stockpile::Erase(const Coordinate& p) {
 
 void Stockpile::Dismantle(const Coordinate& p) {
 	if (!Construction::Presets[type].permanent) {
-		if (p == undefined) {
+		if (p == undefined)
+		{
 			//Need to remove the pile first, otherwise when the items are emptied out they'll just be restockpiled in this pile
-			Game::Inst()->RemoveConstruction(boost::static_pointer_cast<Construction>(shared_from_this()));
-			for (int ix = a.X(); ix <= b.X(); ++ix) {
-				for (int iy = a.Y(); iy <= b.Y(); ++iy) {
+			Game::Inst()->RemoveConstruction(std::static_pointer_cast<Construction>(shared_from_this()));
+			for (int ix = a.X(); ix <= b.X(); ++ix)
+			{
+				for (int iy = a.Y(); iy <= b.Y(); ++iy)
+				{
 					Stockpile::Erase(Coordinate(ix, iy));
 				}
 			}
-		} else {
+		} else
+		{
 			Stockpile::Erase(p);
-			if (containers.empty()) Game::Inst()->RemoveConstruction(boost::static_pointer_cast<Construction>(shared_from_this()));
+			if (containers.empty())
+				Game::Inst()->RemoveConstruction(std::static_pointer_cast<Construction>(shared_from_this()));
 		}
 	}
 }
@@ -712,23 +816,28 @@ int Stockpile::GetAmount(ItemCategory category) {
 }
 
 //Checks if new containers exist to hold items not in containers
-void Stockpile::Reorganize() {
-	for (std::map<Coordinate, boost::shared_ptr<Container> >::const_iterator space = containers.begin();
-		space != containers.end(); ++space) {
-			if (!space->second->empty()) {
-				if (boost::shared_ptr<Item> item = space->second->GetFirstItem().lock()) {
-					if (Item::Presets[item->Type()].fitsin >= 0) {
-						if (boost::shared_ptr<Item> container = 
-							FindItemByCategory(Item::Presets[item->Type()].fitsin, NOTFULL).lock()) {
-								boost::shared_ptr<Job> reorgJob(new Job("Reorganize stockpile", LOW));
-								reorgJob->Attempts(1);
-								reorgJob->ReserveSpace(boost::static_pointer_cast<Container>(container));
-								reorgJob->tasks.push_back(Task(MOVE, item->Position()));
-								reorgJob->tasks.push_back(Task(TAKE, item->Position(), item));
-								reorgJob->tasks.push_back(Task(MOVE, container->Position()));
-								reorgJob->tasks.push_back(Task(PUTIN, container->Position(), container));
-								JobManager::Inst()->AddJob(reorgJob);
-						}
+void Stockpile::Reorganize()
+{
+	for (auto&[coordinate, container] : containers)
+	{
+		if (!container->empty())
+		{
+			if (std::shared_ptr<Item> item = container->GetFirstItem())
+			{
+				if (Item::Presets[item->Type()].fitsin >= 0)
+				{
+					if (std::shared_ptr<Item> container =
+							FindItemByCategory(Item::Presets[item->Type()].fitsin, NOTFULL))
+					{
+						std::shared_ptr<Job> reorgJob(new Job("Reorganize stockpile", LOW));
+						reorgJob->Attempts(1);
+						reorgJob->ReserveSpace(std::static_pointer_cast<Container>(container));
+						reorgJob->tasks.push_back(Task(MOVE, item->Position()));
+						reorgJob->tasks.push_back(Task(TAKE, item->Position(), item));
+						reorgJob->tasks.push_back(Task(MOVE, container->Position()));
+						reorgJob->tasks.push_back(Task(PUTIN, container->Position(), container));
+						JobManager::Inst()->AddJob(reorgJob);
+					}
 					}
 				}
 			}

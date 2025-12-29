@@ -18,16 +18,18 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include <string>
 #include <vector>
 
-#include "Entity.hpp"
-#include "data/Serialization.hpp"
+#include "Goblin/Entity/Entity.hpp"
+#include "Goblin/Config/Serialization.hpp"
 
 class Coordinate;
+
 class WaterNode;
 
 typedef int ItemType;
 typedef int NatureObjectType;
 
-class NatureObjectPreset {
+class NatureObjectPreset
+{
 public:
 	NatureObjectPreset();
 	std::string name;
@@ -81,12 +83,14 @@ public:
 
 BOOST_CLASS_VERSION(NatureObject, 1)
 
-class Ice : public NatureObject {
+class Ice : public NatureObject
+{
 	GC_SERIALIZABLE_CLASS
-	
-	boost::shared_ptr<WaterNode> frozenWater;
+
+	std::shared_ptr<WaterNode> frozenWater;
 public:
-	Ice(Coordinate = Coordinate(0,0), NatureObjectType = 0);
+	Ice(Coordinate = Coordinate(0, 0), NatureObjectType = 0);
+
 	~Ice();
 };
 

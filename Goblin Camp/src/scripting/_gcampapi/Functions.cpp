@@ -13,32 +13,36 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
 #include <boost/python/detail/wrap_python.hpp>
 #include <boost/python.hpp>
+
 namespace py = boost::python;
 
-#include "scripting/_gcampapi/Functions.hpp"
-#include "Announce.hpp"
-#include "scripting/API.hpp"
-#include "Version.hpp"
-#include "UI/MessageBox.hpp"
-#include "Game.hpp"
-#include "Item.hpp"
-#include "Construction.hpp"
-#include "NatureObject.hpp"
-#include "Logger.hpp"
+#include "Goblin/Scripting/API/Functions.hpp"
+#include "Goblin/User/Interface/Announce.hpp"
+#include "Goblin/Scripting/API.hpp"
+#include "Goblin/User/Interface/MessageBox.hpp"
+#include "Goblin/Util/Game.hpp"
+#include "Goblin/Entity/Item.hpp"
+#include "Goblin/Mechanism/Construction.hpp"
+#include "Goblin/Eden/NatureObject.hpp"
+#include "Goblin/Log/Logger.hpp"
 
-namespace Script { namespace API {
-	void Announce(const std::string& str) {
-		::Announce::Inst()->AddMsg(str);
-	}
-	
-	bool IsDebugBuild() {
-	#ifdef DEBUG
-		return true;
-	#else
+namespace Script
+{
+	namespace API
+	{
+		void Announce(const std::string& str)
+		{
+			::Announce::Inst()->AddMsg(str);
+		}
+
+		bool IsDebugBuild()
+		{
+#ifdef DEBUG
+			return true;
+#else
 		return false;
 	#endif
 	}
@@ -48,7 +52,7 @@ namespace Script { namespace API {
 	}
 	
 	const char *GetVersionString() {
-		return Globals::gameVersion;
+		return "Goblin Camp V2021";
 	}
 	
 	void MessageBox(const std::string& str) {
@@ -75,18 +79,19 @@ namespace Script { namespace API {
 	// XXX:  it doesn't 'spawn' constructions, it builds them (as in will fail and return -1 when there are no resources)
 	// TODO: make it spawn, and reserve building for something else
 	int SpawnEntity(EntityType type, const std::string& name, int x, int y) {
-		boost::function<int(Coordinate, int)> spawn;
-		boost::function<int(std::string)> getID;
+		std::function<int(Coordinate, int)> spawn;
+		std::function<int(std::string)> getID;
 		Coordinate coords(x, y);
-		
-		switch (type) {
-			case EConstr:
-				spawn = &Game::PlaceConstruction;
-				getID = &Construction::StringToConstructionType;
+
+		switch (type)
+		{
+		case EConstr:
+			spawn = &Game::PlaceConstruction;
+			getID = &Construction::StringToConstructionType;
 			break;
-			case EItem:
-				//spawn = boost::bind(&Game::CreateItem, Game::Inst(), _1, _2); // this makes the compiler cry for some reason
-				spawn = &_SpawnItem;
+		case EItem:
+			//spawn = boost::bind(&Game::CreateItem, Game::Inst(), _1, _2); // this makes the compiler cry for some reason
+			spawn = &_SpawnItem;
 				getID = &Item::StringToItemType;
 			break;
 			case ENPC:

@@ -15,23 +15,32 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <boost/weak_ptr.hpp>
+#include <memory>
 
 class Item;
 
 namespace Script { namespace API {
-	struct PyItem {
-		PyItem(boost::weak_ptr<Item>);
+	struct PyItem
+	{
+		PyItem(std::shared_ptr<Item>);
+
 		py::tuple GetPosition();
+
 		bool SetPosition(int x, int y);
+
 		py::tuple GetColor();
+
 		bool SetColor(float h, float s, float v);
+
 		std::string GetTypeString();
+
 		int GetGraphic();
+
 		int GetType();
-		
+
 		static void Expose();
+
 	private:
-		boost::weak_ptr<Item> item;
+		std::shared_ptr<Item> item;
 	};
 }}

@@ -13,27 +13,28 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <boost/serialization/set.hpp>
 #include <boost/serialization/list.hpp>
 #include <boost/serialization/weak_ptr.hpp>
 
-#include "Camp.hpp"
-#include "Coordinate.hpp"
-#include "Game.hpp"
-#include "Announce.hpp"
-#include "scripting/Event.hpp"
-#include "Random.hpp"
-#include "JobManager.hpp"
-#include "Stats.hpp"
-#include "Faction.hpp"
-#include "SpawningPool.hpp"
+#include "Goblin/Mechanism/Camp.hpp"
+#include "Goblin/Geometry/Coordinate.hpp"
+#include "Goblin/Util/Game.hpp"
+#include "Goblin/User/Interface/Announce.hpp"
+#include "Goblin/Scripting/Event.hpp"
+#include "Goblin/Math/Random.hpp"
+#include "Goblin/Task/JobManager.hpp"
+#include "Goblin/Mechanism/Stats.hpp"
+#include "Goblin/Mechanism/Faction.hpp"
+#include "Goblin/Mechanism/SpawningPool.hpp"
 
 #if BOOST_VERSION >= 106700
 // Since boost 1.67 you need this to use ::next ot ::prior
 // TODO may be this is temproary, and later should go back to boost/utility.hpp
 #include <boost/next_prior.hpp>
+
 #endif
 
 
@@ -226,44 +227,54 @@ void Camp::RemoveWaterZone(Coordinate from, Coordinate to) {
 void Camp::UpdateWaterJobs() {
 
 	//Remove finished jobs
-	for (std::list<boost::weak_ptr<Job> >::iterator jobi = menialWaterJobs.begin(); jobi != menialWaterJobs.end();) {
+	for (std::list<std::weak_ptr<Job> >::iterator jobi = menialWaterJobs.begin(); jobi != menialWaterJobs.end();)
+	{
 		if (!jobi->lock()) jobi = menialWaterJobs.erase(jobi);
 		else ++jobi;
 	}
-	for (std::list<boost::weak_ptr<Job> >::iterator jobi = expertWaterJobs.begin(); jobi != expertWaterJobs.end();) {
+	for (std::list<std::weak_ptr<Job> >::iterator jobi = expertWaterJobs.begin(); jobi != expertWaterJobs.end();)
+	{
 		if (!jobi->lock()) jobi = expertWaterJobs.erase(jobi);
 		else ++jobi;
 	}
 
-	if (waterZones.size() > 0) {
+	if (waterZones.size() > 0)
+	{
 		//The amount and priority of water pouring jobs depends on if there's fire anywhere
-		if (Game::Inst()->fireList.size() > 0) {
-			for (int i = 1; static_cast<int>(menialWaterJobs.size()) < Game::Inst()->GoblinCount() && i <= 10; ++i) {
-				boost::shared_ptr<Job> waterJob(new Job("Pour water", VERYHIGH, 0, true));
-				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size()-1));
+		if (Game::Inst()->fireList.size() > 0)
+		{
+			for (int i = 1; static_cast<int>(menialWaterJobs.size()) < Game::Inst()->GoblinCount() && i <= 10; ++i)
+			{
+				std::shared_ptr<Job> waterJob(new Job("Pour water", VERYHIGH, 0, true));
+				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size() - 1));
 				Job::CreatePourWaterJob(waterJob, location);
-				if (waterJob) {
+				if (waterJob)
+				{
 					menialWaterJobs.push_back(waterJob);
 					JobManager::Inst()->AddJob(waterJob);
 				}
 			}
 
-			for (int i = 1; static_cast<int>(expertWaterJobs.size()) < Game::Inst()->OrcCount() && i <= 10; ++i) {
-				boost::shared_ptr<Job> waterJob(new Job("Pour water", VERYHIGH, 0, false));
-				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size()-1));
+			for (int i = 1; static_cast<int>(expertWaterJobs.size()) < Game::Inst()->OrcCount() && i <= 10; ++i)
+			{
+				std::shared_ptr<Job> waterJob(new Job("Pour water", VERYHIGH, 0, false));
+				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size() - 1));
 				Job::CreatePourWaterJob(waterJob, location);
-				if (waterJob) {
+				if (waterJob)
+				{
 					expertWaterJobs.push_back(waterJob);
 					JobManager::Inst()->AddJob(waterJob);
 				}
 			}
 
 		} else {
-			if (menialWaterJobs.size() < 5) {
-				boost::shared_ptr<Job> waterJob(new Job("Pour water", LOW, 0, true));
-				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size()-1));
+			if (menialWaterJobs.size() < 5)
+			{
+				std::shared_ptr<Job> waterJob(new Job("Pour water", LOW, 0, true));
+				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size() - 1));
 				Job::CreatePourWaterJob(waterJob, location);
-				if (waterJob) {
+				if (waterJob)
+				{
 					menialWaterJobs.push_back(waterJob);
 					JobManager::Inst()->AddJob(waterJob);
 				}

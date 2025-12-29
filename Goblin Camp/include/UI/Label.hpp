@@ -16,31 +16,36 @@
 #pragma once
 
 #include <string>
-#include <vector>
-
-#include <boost/function.hpp>
-#include <boost/bind.hpp>
-#include <boost/weak_ptr.hpp>
+#include <functional>
 #include <libtcod.hpp>
 
-#include "UIComponents.hpp"
+#include <Goblin/User/Interface/Abstract/Drawable.hpp>
 
-class Label: public Drawable {
+class Label : public Drawable
+{
 private:
 	std::string text;
 	TCOD_alignment_t align;
 public:
 	Label(std::string ntext, int x, int y, TCOD_alignment_t nalign = TCOD_CENTER) :
-	Drawable(x, y, 0, 1), text(ntext), align(nalign) {}
-	void Draw(int, int, TCODConsole *);
+			Drawable(x, y, 0, 1), text(ntext), align(nalign)
+	{
+	}
+
+	void Draw(int, int, TCODConsole*);
 };
 
-class LiveLabel: public Drawable {
+class LiveLabel : public Drawable
+{
 private:
-	boost::function<std::string()> text;
+	std::function<std::string()> text;
 	TCOD_alignment_t align;
 public:
-	LiveLabel(boost::function<std::string()> ntext, int x, int y, TCOD_alignment_t nalign = TCOD_CENTER) :
-	Drawable(x, y, 0, 1), text(ntext), align(nalign) {}
-	void Draw(int, int, TCODConsole *);
+	LiveLabel(std::function<std::string()> ntext, int x, int y,
+			TCOD_alignment_t nalign = TCOD_CENTER) :
+			Drawable(x, y, 0, 1), text(ntext), align(nalign)
+	{
+	}
+
+	void Draw(int, int, TCODConsole*);
 };

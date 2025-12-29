@@ -13,20 +13,18 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
-#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <boost/assign/list_inserter.hpp>
 #include <boost/date_time/local_time/local_time.hpp>
-#include <boost/foreach.hpp>
 
-#include "data/Config.hpp"
-#include "data/Paths.hpp"
-#include "Logger.hpp"
+#include "Goblin/Config/Config.hpp"
+#include "Goblin/Config/Paths.hpp"
+#include "Goblin/Log/Logger.hpp"
 
-namespace Globals {
+namespace Globals
+{
 	/**
 		\var cvars
 		A map of configuration variables.
@@ -53,17 +51,19 @@ namespace Config {
 		config << "##\n";
 		config << "## Config automatically saved on " << boost::posix_time::second_clock::local_time() << '\n';
 		config << "##\n";
-		
+
 		// dump cvars
-		BOOST_FOREACH(CVarMap::value_type pair, Globals::cvars) {
-			config << "setCVar('" << pair.first << "', '" << pair.second << "')\n";
+		for (const auto[key, value] : Globals::cvars)
+		{
+			config << "setCVar('" << key << "', '" << value << "')\n";
 		}
-		
+
 		// dump keys
-		BOOST_FOREACH(KeyMap::value_type pair, Globals::keys) {
-			config << "bindKey('" << pair.first << "', '" << pair.second << "')\n";
+		for (const auto[key, value] : Globals::keys)
+		{
+			config << "bindKey('" << key << "', '" << value << "')\n";
 		}
-		
+
 		config.close();
 	}
 	
@@ -159,14 +159,7 @@ namespace Config {
 		
 		return Globals::keys[name];
 	}
-	
-	/**
-		Changes keycode bound to a named key. If the key doesn't exist,
-		a warning will be logged (but the binding will be saved).
-		
-		\param[in] name  Name of the key.
-		\param[in] value New keycode for the key.
-	*/
+
 	void SetKey(const std::string& name, const char value) {
 		LOG("Setting " << name << " to '" << value << "'");
 		

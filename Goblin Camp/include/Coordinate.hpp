@@ -15,10 +15,8 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <boost/array.hpp>
 #include <cstdlib> // int abs(int)
-
-#include "data/Serialization.hpp"
+#include "Goblin/Config/Serialization.hpp"
 
 enum Direction {
 	NORTH,
@@ -32,44 +30,69 @@ enum Direction {
 	NODIRECTION
 };
 
-class Coordinate {
+class Coordinate
+{
+
+private:
+
 	GC_SERIALIZABLE_CLASS
-	
+
 	friend int Distance(const Coordinate&, const Coordinate&);
+
 	friend std::size_t hash_value(const Coordinate&);
-	
-	int x, y;
+
+	/**
+	 * Coordinate in the axis X.
+	 */
+	int x{ 0 };
+
+	/**
+	 * Coordinate in the axis Y.
+	 */
+	int y{ 0 };
 
 public:
-	Coordinate(int x = 0, int y = 0) : x(x), y(y) { }
+
+	// Constructs
+
+	/**
+	 * Initialize the values to (x: 0, y: 0).
+	 */
+	Coordinate() noexcept = default;
+
+	/**
+	 * Initialize the values to (x, y).
+	 *
+	 * @param x Coordinate in the axis X.
+	 * @param y Coordinate in the axis Y.
+	 */
+	Coordinate(const int x, const int y) noexcept: x(x), y(y)
+	{
+	}
+
+	// Public Static Methods
 
 	/* beware, those are pairwise {min,max} : Coordinate::min(p,q) is *not* equivalent to (p < q ? p : q)
 	   
 	   Typical use: (min(p,q), max(p,q)) are the (low, high) corner of the bounding box rectangle of p and q
 	 */
-	static Coordinate min(const Coordinate& p, const Coordinate &q) {
-		return Coordinate(std::min(p.x, q.x), std::min(p.y,q.y));
-	}
-	static Coordinate max(const Coordinate& p, const Coordinate &q) {
-		return Coordinate(std::max(p.x, q.x), std::max(p.y,q.y));
+	static Coordinate min(const Coordinate& p, const Coordinate& q)
+	{
+		return Coordinate(std::min(p.x, q.x), std::min(p.y, q.y));
 	}
 
-	static Coordinate DirectionToCoordinate(Direction dir) {
-		static boost::array<Coordinate,9> coordsToDirs = 
-		{ // gcc complains unless there are two level of braces
-		  // see http://stackoverflow.com/questions/2687701/question-on-boost-array-initializer
-			{Coordinate(0,-1),  // North
-			 Coordinate(1,-1),  // North-east
-			 Coordinate(1,0),   // East
-			 Coordinate(1,1),   // South-east
-			 Coordinate(0,1),   // South
-			 Coordinate(-1,1),  // South-west
-			 Coordinate(-1,0),  // West
-			 Coordinate(-1,-1), // North-west
-			 Coordinate(0,0)}   // No direction
-		};
-		return coordsToDirs[dir];
+	static Coordinate max(const Coordinate& p, const Coordinate& q)
+	{
+		return Coordinate(std::max(p.x, q.x), std::max(p.y, q.y));
 	}
+
+	/**
+	 * @param dir Direction associate with the coordinate.
+	 * @return The coordinate associate with the direction.
+	 */
+	static Coordinate DirectionToCoordinate(Direction dir) noexcept;
+
+	// Public Methods
 
 	/* specific and generic accessors
 	   
@@ -94,88 +117,111 @@ public:
 
 	   This latter form will avoid all kinds of copy-paste bugs.
 	*/
-	inline int X() const {
+	[[deprecated("Use getX() instead.")]]  int X() const
+	{
 		return x;
 	}
-	
-	inline int X(const int& v) {
+
+	[[deprecated]]  int X(const int& v)
+	{
 		return x = v;
 	}
-	
-	inline int Y() const {
+
+	[[deprecated("Use getY() instead.")]]  int Y() const
+	{
 		return y;
 	}
-	
-	inline int Y(const int& v) {
+
+	[[deprecated]]  int Y(const int& v)
+	{
 		return y = v;
 	}
 
 	// in order not to have to handle failure, we use a bool-like
 	// semantics where 0 gets mapped to X and everyone else to Y
-	inline int operator[](int d) const {
+	[[deprecated("Use the getters getX() and getY() instead.")]]  int operator[](int d) const
+	{
 		if (d == 0) return x;
 		else return y;
 	}
-	inline int &operator[](int d) {
+
+	[[deprecated("Use the setters setX() and setY() instead.")]] int& operator[](int d)
+	{
 		if (d == 0) return x;
 		else return y;
 	}
 
 	//useful for legacy TCOD interaction
-	inline int *Xptr() {
+	int* Xptr()
+	{
 		return &x;
 	}
-	inline int *Yptr() {
+
+	int* Yptr()
+	{
 		return &y;
 	}
-	
-	inline bool operator<(const Coordinate& other) const {
+
+	bool operator<(const Coordinate& other) const
+	{
 		if (x != other.x) return x < other.x;
 		else return y < other.y;
 	}
-	
-	inline bool operator>(const Coordinate& other) const {
+
+	bool operator>(const Coordinate& other) const
+	{
 		return !(operator<(other));
 	}
-	
-	inline bool operator==(const Coordinate& other) const {
+
+	bool operator==(const Coordinate& other) const
+	{
 		return (x == other.x && y == other.y);
 	}
-	
-	inline bool operator!=(const Coordinate& other) const {
+
+	bool operator!=(const Coordinate& other) const
+	{
 		return !(operator==(other));
 	}
-	
-	inline Coordinate operator+(const int& scalar) const {
+
+	Coordinate operator+(const int& scalar) const
+	{
 		return Coordinate(x + scalar, y + scalar);
 	}
-	
-	inline Coordinate operator-(const int& scalar) const {
+
+	Coordinate operator-(const int& scalar) const
+	{
 		return Coordinate(x - scalar, y - scalar);
 	}
-	
-	inline Coordinate operator+(const Coordinate& other) const {
+
+	Coordinate operator+(const Coordinate& other) const
+	{
 		return Coordinate(x + other.x, y + other.y);
 	}
-	
-	inline Coordinate operator-(const Coordinate& other) const {
+
+	Coordinate operator-(const Coordinate& other) const
+	{
 		return Coordinate(x - other.x, y - other.y);
 	}
 
-	inline Coordinate operator*(const int& scalar) const {
+	Coordinate operator*(const int& scalar) const
+	{
 		return Coordinate(x * scalar, y * scalar);
 	}
 
-	inline Coordinate operator/(const int& scalar) const {
+	Coordinate operator/(const int& scalar) const
+	{
 		return Coordinate(x / scalar, y / scalar);
 	}
 
-	inline Coordinate& operator+=(const Coordinate& other) {
+	Coordinate& operator+=(const Coordinate& other)
+	{
 		x += other.x;
 		y += other.y;
 		return *this;
 	}
-	inline Coordinate& operator+=(const int& scalar) {
+
+	Coordinate& operator+=(const int& scalar)
+	{
 		x += scalar;
 		y += scalar;
 		return *this;
@@ -200,36 +246,69 @@ public:
 	   Both representations are convenient in different situations.
 	 */
 
-	inline bool insideRectangle(const Coordinate& low, const Coordinate& high) const {
-		return (   x >= low.X() && x <= high.X()
-		        && y >= low.Y() && y <= high.Y());
+	bool insideRectangle(const Coordinate& low, const Coordinate& high) const
+	{
+		return (x >= low.getX() && x <= high.getX()
+				&& y >= low.getY() && y <= high.getY());
 	}
 
 	//are we inside the rectangle starting at origin and with extent (width,height) excluded?
-	inline bool insideExtent(const Coordinate& origin, const Coordinate& extent) const {
-		return insideRectangle(origin, origin+extent-1);
+	bool insideExtent(const Coordinate& origin, const Coordinate& extent) const
+	{
+		return insideRectangle(origin, origin + extent - 1);
 	}
 
-	inline bool onRectangleEdges(const Coordinate& low, const Coordinate& high) const {
-		return (x == low.X() || x == high.X() || y == low.Y() || y == high.Y());
+	bool onRectangleEdges(const Coordinate& low, const Coordinate& high) const
+	{
+		return (x == low.getX() || x == high.getX() || y == low.getY() || y == high.getY());
 	}
-	inline bool onExtentEdges(const Coordinate& origin, const Coordinate& extent) const {
+
+	bool onExtentEdges(const Coordinate& origin, const Coordinate& extent) const
+	{
 		return onRectangleEdges(origin, origin + extent - 1);
 	}
 
-	inline Coordinate shrinkRectangle(const Coordinate& low, const Coordinate& high) const {
-		Coordinate res(x,y);
+	Coordinate shrinkRectangle(const Coordinate& low, const Coordinate& high) const
+	{
+		Coordinate res(x, y);
 		for (int d = 0; d < 2; ++d)
 			res[d] = std::max(low[d], std::min(high[d], res[d]));
 		return res;
 	}
 
-	inline Coordinate shrinkExtent(const Coordinate& origin, const Coordinate& extent) const {
+	Coordinate shrinkExtent(const Coordinate& origin, const Coordinate& extent) const
+	{
 		return shrinkRectangle(origin, origin + extent - 1);
 	};
+
+	// Getters
+
+	/**
+	 * @return The coordinate in the axis X.
+	 */
+	int getX() const noexcept;
+
+	/**
+	 * @return The coordinate in the axis Y.
+	 */
+	int getY() const noexcept;
+
+	// Setters
+
+	/**
+	 * @param _x The new coordinate in the axis X.
+	 */
+	void setX(const int _x) noexcept;
+
+	/**
+	 * @param _y The new coordinate in the axis Y.
+	 */
+	void setY(const int _y) noexcept;
+
 };
 
-inline int Distance(const Coordinate& p, const Coordinate& q) {
+inline int Distance(const Coordinate& p, const Coordinate& q)
+{
 	int distance = 0;
 	//dim-genericity may here seem a bit overkill, but will be nice if
 	//we were to change to Euclidian distance for example
@@ -238,7 +317,8 @@ inline int Distance(const Coordinate& p, const Coordinate& q) {
 	return distance;
 }
 
-inline int Distance(const int& x0, const int& y0, const int& x1, const int& y1) {
+inline int Distance(const int& x0, const int& y0, const int& x1, const int& y1)
+{
 	//note: this reimplementation is not terribly efficient, but will go away soon anyway
 	return Distance(Coordinate(x0, y0), Coordinate(x1, y1));
 }

@@ -13,25 +13,25 @@
  
  You should have received a copy of the GNU General Public License 
  along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
-#include <string>
+#include <Goblin/Util/Game.hpp>
 
-#include <libtcod.hpp>
-#include <boost/lexical_cast.hpp>
-#include <boost/algorithm/string.hpp>
-#include <boost/format.hpp>
+#include "Goblin/User/Interface/AnnounceDialog.hpp"
+#include <Goblin/User/Interface/ScrollPanel.hpp>
+#include "Goblin/User/Interface/Announce.hpp"
+#include <Goblin/Config/WindowConfig.hpp>
 
-#include "UI/AnnounceDialog.hpp"
-#include "UI/ScrollPanel.hpp"
-#include "Announce.hpp"
+using namespace Goblin;
 
-void AnnounceDialog::Draw(int x, int y, int scroll, int width, int height, TCODConsole* console) {
+void AnnounceDialog::Draw(int x, int y, int scroll, int width, int height, TCODConsole* console)
+{
 	Announce::Inst()->Draw(Coordinate(x + 1, y), scroll, height, console);
 }
 
-MenuResult AnnounceDialog::Update(int x, int y, bool clicked, TCOD_key_t key) {
-	if(clicked) {
+MenuResult AnnounceDialog::Update(int x, int y, bool clicked, TCOD_key_t key)
+{
+	if (clicked)
+	{
 		Announce::Inst()->AnnouncementClicked(y - 1);
 	}
 	return MENUHIT;
@@ -43,12 +43,13 @@ int AnnounceDialog::TotalHeight() {
 
 Dialog* AnnounceDialog::announcementsDialog = 0;
 Dialog* AnnounceDialog::AnnouncementsDialog() {
-	if (!announcementsDialog) {
-		int width = Game::Inst()->ScreenWidth() - 20;
-		int height = Game::Inst()->ScreenHeight() - 20;
+	if (!announcementsDialog)
+	{
+		int width = WindowConfig::getWidth() - 20;
+		int height = WindowConfig::getHeight() - 20;
 		announcementsDialog = new Dialog(
-			new ScrollPanel(0, 0, width, height, new AnnounceDialog(), false),
-			"Announcements", width, height
+				new ScrollPanel(0, 0, width, height, new AnnounceDialog(), false),
+				"Announcements", width, height
 		);
 	}
 	return announcementsDialog;

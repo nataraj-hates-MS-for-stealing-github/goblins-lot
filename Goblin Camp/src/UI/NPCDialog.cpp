@@ -13,35 +13,43 @@
  
  You should have received a copy of the GNU General Public License 
  along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
 #include <string>
 
-#include <libtcod.hpp>
-#include <boost/lexical_cast.hpp>
-#include <boost/algorithm/string.hpp>
-#include <boost/format.hpp>
+#include "Goblin/Util/Game.hpp"
+#include "Goblin/User/Interface/UIList.hpp"
+#include "Goblin/User/Interface/NPCDialog.hpp"
+#include "Goblin/User/Interface/ScrollPanel.hpp"
 
-#include "UI/NPCDialog.hpp"
-#include "UI/ScrollPanel.hpp"
-#include "UI/UIList.hpp"
+#include <Goblin/Config/WindowConfig.hpp>
+
+using namespace Goblin;
 
 Dialog* NPCDialog::npcListDialog = 0;
-Dialog* NPCDialog::NPCListDialog() {
-	if (!npcListDialog) {
-		npcListDialog = new Dialog(new NPCDialog(), "NPCs", Game::Inst()->ScreenWidth() - 20, Game::Inst()->ScreenHeight() - 20);
+
+Dialog* NPCDialog::NPCListDialog()
+{
+	if (!npcListDialog)
+	{
+		npcListDialog = new Dialog(new NPCDialog(), "NPCs", WindowConfig::getWidth() - 20,
+				WindowConfig::getHeight() - 20);
 	}
 	return npcListDialog;
 }
 
-NPCDialog::NPCDialog(): UIContainer(std::vector<Drawable*>(), 0, 0, Game::Inst()->ScreenWidth() - 20, Game::Inst()->ScreenHeight() - 20) {
-	AddComponent(new ScrollPanel(0, 0, width, height, 
-								 new UIList<std::pair<int, boost::shared_ptr<NPC> >, std::map<int, boost::shared_ptr<NPC> > >(&(Game::Inst()->npcList), 0, 0, width - 2, height, NPCDialog::DrawNPC), false));
+NPCDialog::NPCDialog() : UIContainer(std::vector<Drawable*>(), 0, 0, WindowConfig::getWidth() - 20,
+		WindowConfig::getHeight() - 20)
+{
+	AddComponent(new ScrollPanel(0, 0, width, height,
+			new UIList<std::pair<int, std::shared_ptr<NPC> >, std::map<int, std::shared_ptr<NPC> > >(
+					&(Game::Inst()->npcList), 0, 0, width - 2, height, NPCDialog::DrawNPC), false));
 }
 
-void NPCDialog::DrawNPC(std::pair<int, boost::shared_ptr<NPC> > npci, int i, int x, int y, int width, bool selected, TCODConsole* console) {
+void NPCDialog::DrawNPC(std::pair<int, std::shared_ptr<NPC> > npci, int i, int x, int y, int width, bool selected,
+		TCODConsole* console)
+{
 	console->print(x, y, "NPC: %d", npci.second->Uid());
-	console->print(x+11, y, "%s: %s",
-				   npci.second->currentJob().lock() ? npci.second->currentJob().lock()->name.c_str() : "No job",
-				   npci.second->currentTask() ? Job::ActionToString(npci.second->currentTask()->action).c_str() : "No task");
+	console->print(x + 11, y, "%s: %s",
+			npci.second->currentJob().lock() ? npci.second->currentJob().lock()->name.c_str() : "No job",
+			npci.second->currentTask() ? Job::ActionToString(npci.second->currentTask()->action).c_str() : "No task");
 }

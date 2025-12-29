@@ -13,7 +13,7 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <libtcod.hpp>
 #include <string>
@@ -22,45 +22,48 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include <boost/lexical_cast.hpp>
 #include <boost/lambda/lambda.hpp>
 
-#include "Random.hpp"
-#include "UI.hpp"
-#include "Announce.hpp"
-#include "Game.hpp"
-#include "GCamp.hpp"
-#include "Logger.hpp"
-#include "Map.hpp"
-#include "Job.hpp"
-#include "Stockpile.hpp"
-#include "Farmplot.hpp"
-#include "data/Config.hpp"
-#include "data/Data.hpp"
-#include "Camp.hpp"
-#include "UI/StockManagerDialog.hpp"
-#include "UI/SquadsDialog.hpp"
-#include "UI/ConstructionDialog.hpp"
-#include "UI/AnnounceDialog.hpp"
-#include "UI/Tooltip.hpp"
-#include "UI/JobDialog.hpp"
-#include "UI/DevConsole.hpp"
+#include "Goblin/Math/Random.hpp"
+#include "Goblin/Graphics/UI.hpp"
+#include "Goblin/Util/Game.hpp"
+#include "Goblin/Util/GCamp.hpp"
+#include "Goblin/Log/Logger.hpp"
+#include "Goblin/Eden/Map.hpp"
+#include "Goblin/Task/Job.hpp"
+#include "Goblin/Mechanism/Stockpile.hpp"
+#include "Goblin/Mechanism/Farmplot.hpp"
+#include "Goblin/Config/Config.hpp"
+#include "Goblin/Config/Data.hpp"
+#include "Goblin/Mechanism/Camp.hpp"
+#include "Goblin/User/Interface/Tooltip.hpp"
+#include "Goblin/User/Interface/Announce.hpp"
+#include "Goblin/User/Interface/JobDialog.hpp"
+#include "Goblin/User/Interface/DevConsole.hpp"
+#include "Goblin/User/Interface/SquadsDialog.hpp"
+#include "Goblin/User/Interface/AnnounceDialog.hpp"
+#include "Goblin/User/Interface/StockManagerDialog.hpp"
+#include "Goblin/User/Interface/ConstructionDialog.hpp"
+#include <Goblin/Config/WindowConfig.hpp>
+
+using namespace Goblin;
 
 UI* UI::instance = 0;
 
 UI::UI() :
-menuOpen(false),
-	_state(UINORMAL),
-	_blueprint(1,1),
-	placeable(false),
-	underCursor(std::list<boost::weak_ptr<Entity> >()),
-	drawCursor(false),
-	lbuttonPressed(false),
-	mbuttonPressed(false),
-	rbuttonPressed(false),
-	keyHelpTextColor(0),
-	draggingViewport(false),
-	draggingPlacement(false),
-	textMode(false),
-	inputString(std::string("")),
-	currentStrobeTarget(boost::weak_ptr<Entity>())
+		menuOpen(false),
+		_state(UINORMAL),
+		_blueprint(1, 1),
+		placeable(false),
+		underCursor(std::list<std::weak_ptr<Entity> >()),
+		drawCursor(false),
+		lbuttonPressed(false),
+		mbuttonPressed(false),
+		rbuttonPressed(false),
+		keyHelpTextColor(0),
+		draggingViewport(false),
+		draggingPlacement(false),
+		textMode(false),
+		inputString(std::string("")),
+		currentStrobeTarget(std::weak_ptr<Entity>())
 {
 	currentMenu = Menu::MainMenu();
 	menuHistory.reserve(10);
@@ -225,23 +228,29 @@ void UI::HandleKeyboard() {
 		}
 	}
 
-	if (mouseInput.x < 0) {
+	if (mouseInput.x < 0)
+	{
 		diffX += mouseInput.cx;
 		mouseInput.x = 0;
 		mouseInput.cx = 0;
-	} else if (mouseInput.cx >= Game::Inst()->ScreenWidth()) {
-		diffX += mouseInput.cx - (Game::Inst()->ScreenWidth()-1);
-		mouseInput.cx = Game::Inst()->ScreenWidth() - 1;
-		mouseInput.x = (Game::Inst()->ScreenWidth() - 1)* Game::Inst()->CharWidth();
 	}
-	if (mouseInput.y < 0) {
+	else if (mouseInput.cx >= WindowConfig::getWidth())
+	{
+		diffX += mouseInput.cx - (WindowConfig::getWidth() - 1);
+		mouseInput.cx = WindowConfig::getWidth() - 1;
+		mouseInput.x = (WindowConfig::getWidth() - 1) * Game::Inst()->CharWidth();
+	}
+	if (mouseInput.y < 0)
+	{
 		diffY += mouseInput.cy;
 		mouseInput.y = 0;
 		mouseInput.cy = 0;
-	} else if (mouseInput.cy >= Game::Inst()->ScreenHeight()) {
-		diffY += mouseInput.cy - (Game::Inst()->ScreenHeight()-1);
-		mouseInput.cy = Game::Inst()->ScreenHeight() - 1;
-		mouseInput.y = (Game::Inst()->ScreenHeight() - 1) * Game::Inst()->CharHeight();
+	}
+	else if (mouseInput.cy >= WindowConfig::getHeight())
+	{
+		diffY += mouseInput.cy - (WindowConfig::getHeight() - 1);
+		mouseInput.cy = WindowConfig::getHeight() - 1;
+		mouseInput.y = (WindowConfig::getHeight() - 1) * Game::Inst()->CharHeight();
 	}
 
 	Game::Inst()->MoveCam(diffX, diffY);
@@ -302,71 +311,94 @@ void UI::HandleMouse() {
 				if (_state == UIPLACEMENT && placeable) {
 					callback(Game::Inst()->TileAt(mouseInput.x, mouseInput.y));
 				} else if (_state == UIABPLACEMENT && placeable) {
-					if (a.X() == 0) {
+					if (a.getX() == 0)
+					{
 						a = Game::Inst()->TileAt(mouseInput.x, mouseInput.y);
 					}
-					else if(!draggingPlacement || a.X() != b.X() || a.Y() != b.Y()) {
+					else if (!draggingPlacement || a.getX() != b.getX() || a.getY() != b.getY())
+					{
 						//Place construction from a->b
-						if (a.X() > b.X()) {
-							tmp = a.X();
-							a.X(b.X());
-							b.X(tmp);
+						if (a.getX() > b.getX())
+						{
+							tmp = a.getX();
+							a.setX(b.getX());
+							b.setX(tmp);
 							xswap = true;
 						}
-						if (a.Y() > b.Y()) {
-							tmp = a.Y();
-							a.Y(b.Y());
-							b.Y(tmp);
+						if (a.getY() > b.getY())
+						{
+							tmp = a.getY();
+							a.setY(b.getY());
+							b.setY(tmp);
 							yswap = true;
 						}
-						for (int ix = a.X(); ix <= b.X(); ++ix) {
-							if (!yswap) {
-								if (placementCallback(Coordinate(ix, a.Y()), _blueprint))
-									callback(Coordinate(ix, a.Y()));
-							} else {
-								if (placementCallback(Coordinate(ix, b.Y()), _blueprint))
-									callback(Coordinate(ix, b.Y()));
+						for (int ix = a.getX(); ix <= b.getX(); ++ix)
+						{
+							if (!yswap)
+							{
+								if (placementCallback(Coordinate(ix, a.getY()), _blueprint))
+									callback(Coordinate(ix, a.getY()));
+							}
+							else
+							{
+								if (placementCallback(Coordinate(ix, b.getY()), _blueprint))
+									callback(Coordinate(ix, b.getY()));
 							}
 						}
-						for (int iy = a.Y(); iy <= b.Y(); ++iy) {
-							if (!xswap) {
-								if (placementCallback(Coordinate(b.X(), iy), _blueprint))
-									callback(Coordinate(b.X(), iy));
-							} else {
-								if (placementCallback(Coordinate(a.X(), iy), _blueprint))
-									callback(Coordinate(a.X(), iy));
+						for (int iy = a.getY(); iy <= b.getY(); ++iy)
+						{
+							if (!xswap)
+							{
+								if (placementCallback(Coordinate(b.getX(), iy), _blueprint))
+									callback(Coordinate(b.getX(), iy));
+							}
+							else
+							{
+								if (placementCallback(Coordinate(a.getX(), iy), _blueprint))
+									callback(Coordinate(a.getX(), iy));
 							}
 						}
-						a.X(0); a.Y(0); b.X(0); b.Y(0);
+						a.setX(0);
+						a.setY(0);
+						b.setX(0);
+						b.setY(0);
 					}
-				} else if (_state == UIRECTPLACEMENT && placeable) {
-					if (a.X() == 0) {
+				} else if (_state == UIRECTPLACEMENT && placeable)
+				{
+					if (a.getX() == 0)
+					{
 						a = Game::Inst()->TileAt(mouseInput.x, mouseInput.y);
 					}
-					else if(!draggingPlacement || a.X() != b.X() || a.Y() != b.Y()) {
+					else if (!draggingPlacement || a.getX() != b.getX() || a.getY() != b.getY())
+					{
 						//Place construction from a->b
-						if (a.X() > b.X()) {
-							tmp = a.X();
-							a.X(b.X());
-							b.X(tmp);
+						if (a.getX() > b.getX())
+						{
+							tmp = a.getX();
+							a.setX(b.getX());
+							b.setX(tmp);
 							xswap = true;
 						}
-						if (a.Y() > b.Y()) {
-							tmp = a.Y();
-							a.Y(b.Y());
-							b.Y(tmp);
+						if (a.getY() > b.getY())
+						{
+							tmp = a.getY();
+							a.setY(b.getY());
+							b.setY(tmp);
 							yswap = true;
 						}
 
 						/*I removed the placement call from here, it causes unnecessary cancelations
 						Callbacks should check tile validity anyway*/
-						rectCallback(a,b);
+						rectCallback(a, b);
 
-						a.X(0); a.Y(0); b.X(0); b.Y(0);
+						a.X(0);
+						a.Y(0);
+						b.X(0);
+						b.Y(0);
 					}
 				} else { //Current state is not any kind of placement, so open construction/npc context menu if over one
 					if (!underCursor.empty()) sideBar.SetEntity(*underCursor.begin());
-					else sideBar.SetEntity(boost::weak_ptr<Entity>());
+					else sideBar.SetEntity(std::weak_ptr<Entity>());
 				}
 			}
 		}
@@ -378,13 +410,17 @@ void UI::HandleMouse() {
 				menuResult = currentMenu->Update(mouseInput.cx, mouseInput.cy, false, NO_KEY);
 			}
 			if (menuResult & NOMENUHIT) {
-				if (_state == UIABPLACEMENT && placeable) {
-					if (a.X() == 0) {
+				if (_state == UIABPLACEMENT && placeable)
+				{
+					if (a.getX() == 0)
+					{
 						a = Game::Inst()->TileAt(mouseInput.x, mouseInput.y);
 						draggingPlacement = true;
 					}
-				} else if (_state == UIRECTPLACEMENT && placeable) {
-					if (a.X() == 0) {
+				} else if (_state == UIRECTPLACEMENT && placeable)
+				{
+					if (a.getX() == 0)
+					{
 						a = Game::Inst()->TileAt(mouseInput.x, mouseInput.y);
 						draggingPlacement = true;
 					}
@@ -403,11 +439,15 @@ void UI::HandleMouse() {
 		}
 		currentMenu = 0;
 		if(!underCursor.empty()) {
-			if (underCursor.begin()->lock()) {
-				if (boost::dynamic_pointer_cast<Construction>(underCursor.begin()->lock())) {
-					if (!boost::static_pointer_cast<Construction>(underCursor.begin()->lock())->DismantlingOrdered())
+			if (underCursor.begin()->lock())
+			{
+				if (std::dynamic_pointer_cast<Construction>(underCursor.begin()->lock()))
+				{
+					if (!std::static_pointer_cast<Construction>(underCursor.begin()->lock())->DismantlingOrdered())
 						currentMenu = underCursor.begin()->lock()->GetContextMenu();
-				} else {
+				}
+				else
+				{
 					currentMenu = underCursor.begin()->lock()->GetContextMenu();
 				}
 			}
@@ -446,78 +486,100 @@ void UI::Draw(TCODConsole* console) {
 
 	DrawTopBar(console);
 
-	if (menuOpen) {
+	if (menuOpen)
+	{
 		currentMenu->Draw(menuX, menuY, console);
 	}
-	
-	Coordinate mouseTile(Game::Inst()->TileAt(mouseInput.x, mouseInput.y));
-	boost::shared_ptr<MapRenderer> renderer = Game::Inst()->Renderer();
 
-	if (_state == UIPLACEMENT || ((_state == UIABPLACEMENT || _state == UIRECTPLACEMENT) && a.X() == 0)) {
-		renderer->DrawCursor(mouseTile, Coordinate(mouseTile.X() + _blueprint.X() - 1, mouseTile.Y() + _blueprint.Y() - 1), placeable);
+	Coordinate mouseTile(Game::Inst()->TileAt(mouseInput.x, mouseInput.y));
+	std::shared_ptr<MapRenderer> renderer = Game::Inst()->Renderer();
+
+	if (_state == UIPLACEMENT ||
+		((_state == UIABPLACEMENT || _state == UIRECTPLACEMENT) && a.X() == 0))
+	{
+		renderer->DrawCursor(mouseTile,
+				Coordinate(mouseTile.getX() + _blueprint.getX() - 1,
+						mouseTile.getY() + _blueprint.getY() - 1), placeable);
 	}
-	else if (_state == UIABPLACEMENT && a.X() > 0) {
-		if (a.X() > b.X()) {
-			tmp = a.X();
-			a.X(b.X());
-			b.X(tmp);
+	else if (_state == UIABPLACEMENT && a.getX() > 0)
+	{
+		if (a.getX() > b.getX())
+		{
+			tmp = a.getX();
+			a.setX(b.getX());
+			b.setX(tmp);
 			xswap = true;
 		}
-		if (a.Y() > b.Y()) {
-			tmp = a.Y();
-			a.Y(b.Y());
-			b.Y(tmp);
+		if (a.getY() > b.getY())
+		{
+			tmp = a.getY();
+			a.setY(b.getY());
+			b.setY(tmp);
 			yswap = true;
 		}
-		for (int ix = a.X(); ix <= b.X(); ++ix) {
-			if (!yswap) {
-				renderer->DrawCursor(Coordinate(ix, a.Y()), placeable);
+		for (int ix = a.getX(); ix <= b.getX(); ++ix)
+		{
+			if (!yswap)
+			{
+				renderer->DrawCursor(Coordinate(ix, a.getY()), placeable);
 			}
-			else {
-				renderer->DrawCursor(Coordinate(ix, b.Y()), placeable);
-			}
-		}
-		for (int iy = a.Y(); iy <= b.Y(); ++iy) {
-			if (!xswap) {
-				renderer->DrawCursor(Coordinate(b.X(), iy), placeable);
-			}
-			else {
-				renderer->DrawCursor(Coordinate(a.X(), iy), placeable);
+			else
+			{
+				renderer->DrawCursor(Coordinate(ix, b.getY()), placeable);
 			}
 		}
-		if (xswap) {
-			tmp = a.X();
-			a.X(b.X());
-			b.X(tmp);
+		for (int iy = a.getY(); iy <= b.getY(); ++iy)
+		{
+			if (!xswap)
+			{
+				renderer->DrawCursor(Coordinate(b.getX(), iy), placeable);
+			}
+			else
+			{
+				renderer->DrawCursor(Coordinate(a.getX(), iy), placeable);
+			}
 		}
-		if (yswap) {
-			tmp = a.Y();
-			a.Y(b.Y());
-			b.Y(tmp);
+		if (xswap)
+		{
+			tmp = a.getX();
+			a.setX(b.getX());
+			b.setX(tmp);
 		}
-	} else if (_state == UIRECTPLACEMENT && a.X() > 0) {
-		if (a.X() > b.X()) {
-			tmp = a.X();
-			a.X(b.X());
-			b.X(tmp);
+		if (yswap)
+		{
+			tmp = a.getY();
+			a.setY(b.getY());
+			b.setY(tmp);
+		}
+	}
+	else if (_state == UIRECTPLACEMENT && a.getX() > 0)
+	{
+		if (a.getX() > b.getX())
+		{
+			tmp = a.getX();
+			a.setX(b.getX());
+			b.setX(tmp);
 			xswap = true;
 		}
-		if (a.Y() > b.Y()) {
-			tmp = a.Y();
-			a.Y(b.Y());
-			b.Y(tmp);
+		if (a.getY() > b.getY())
+		{
+			tmp = a.getY();
+			a.setY(b.getY());
+			b.setY(tmp);
 			yswap = true;
 		}
 		renderer->DrawCursor(a, b, placeable);
-		if (xswap) {
-			tmp = a.X();
-			a.X(b.X());
-			b.X(tmp);
+		if (xswap)
+		{
+			tmp = a.getX();
+			a.setX(b.getX());
+			b.setX(tmp);
 		}
-		if (yswap) {
-			tmp = a.Y();
-			a.Y(b.Y());
-			b.Y(tmp);
+		if (yswap)
+		{
+			tmp = a.getY();
+			a.setY(b.getY());
+			b.setY(tmp);
 		}
 	}
 
@@ -539,26 +601,35 @@ void UI::Draw(TCODConsole* console) {
 	if (_state == UINORMAL && (!menuOpen || (currentMenu->Update(mouseInput.cx, mouseInput.cy, false, NO_KEY) & NOMENUHIT)) 
 		&& (sideBar.Update(mouseInput.cx, mouseInput.cy, false) & NOMENUHIT)
 		&& (Announce::Inst()->Update(mouseInput.cx, mouseInput.cy, false) & NOMENUHIT)
-		&& !underCursor.empty()) {
+		&& !underCursor.empty())
+	{
 
-			if (boost::shared_ptr<Entity> strobeEntity = currentStrobeTarget.lock()) { strobeEntity->Strobe(); }
-			for (std::list<boost::weak_ptr<Entity> >::iterator ucit = underCursor.begin(); ucit != underCursor.end(); ++ucit) {
-				if (boost::shared_ptr<Entity> entity = ucit->lock()) {
-					Coordinate mouseLoc = Game::Inst()->TileAt(mouseInput.x, mouseInput.y);
-					entity->GetTooltip(mouseLoc.X(), mouseLoc.Y(), tooltip);
+		if (std::shared_ptr<Entity> strobeEntity = currentStrobeTarget.lock())
+		{ strobeEntity->Strobe(); }
+		for (std::list<std::weak_ptr<Entity> >::iterator ucit = underCursor.begin(); ucit != underCursor.end(); ++ucit)
+		{
+			if (std::shared_ptr<Entity> entity = ucit->lock())
+			{
+				Coordinate mouseLoc = Game::Inst()->TileAt(mouseInput.x, mouseInput.y);
+				entity->GetTooltip(mouseLoc.getX(), mouseLoc.getY(), tooltip);
 
-					if (entity->CanStrobe()) {
-						if (boost::shared_ptr<Entity> strobeTarget = currentStrobeTarget.lock()) {
-							if (entity != strobeTarget) {
-								strobeTarget->ResetStrobe();
-							}
+				if (entity->CanStrobe())
+				{
+					if (std::shared_ptr<Entity> strobeTarget = currentStrobeTarget.lock())
+					{
+						if (entity != strobeTarget)
+						{
+							strobeTarget->ResetStrobe();
 						}
-						currentStrobeTarget = entity;
 					}
-							
+					currentStrobeTarget = entity;
 				}
+
 			}
-	} else if (boost::shared_ptr<Entity> strobeEntity = currentStrobeTarget.lock()) {
+		}
+	}
+	else if (std::shared_ptr<Entity> strobeEntity = currentStrobeTarget.lock())
+	{
 		strobeEntity->ResetStrobe();
 		currentStrobeTarget.reset();
 	}
@@ -605,9 +676,10 @@ void UI::DrawTopBar(TCODConsole* console) {
 		Game::Inst()->SeasonToString(Game::Inst()->CurrentSeason()).c_str(),
 		TCODSystem::getFps());
 
-	if (Game::Inst()->Paused()) {
+	if (Game::Inst()->Paused())
+	{
 		console->setDefaultForeground(TCODColor::red);
-		console->print(Game::Inst()->ScreenWidth() / 2, 1, "- - - - PAUSED - - - -");
+		console->print(WindowConfig::getWidth() / 2, 1, "- - - - PAUSED - - - -");
 	}
 	console->setAlignment(TCOD_LEFT);
 
@@ -652,17 +724,41 @@ void UI::ChangeMenu(Panel* menu) {
 	menu->Open();
 }
 
-void UI::AddToHistory(Panel* menu) {menuHistory.push_back(menu);}
-Panel* UI::CurrentMenu() {return currentMenu;}
-void UI::CurrentMenu(Panel* menu) {currentMenu = menu;}
+void UI::AddToHistory(Panel* menu)
+{
+	menuHistory.push_back(menu);
+}
 
-void UI::SetCallback(boost::function<void(Coordinate)> newCallback) {callback = newCallback;}
-void UI::SetRectCallback(boost::function<void(Coordinate,Coordinate)> newCallback) {rectCallback = newCallback;}
-void UI::SetPlacementCallback(boost::function<bool(Coordinate,Coordinate)> newCallback) {placementCallback = newCallback;}
+Panel* UI::CurrentMenu()
+{
+	return currentMenu;
+}
 
-void UI::ChooseConstruct(ConstructionType construct, UIState state) {
+void UI::CurrentMenu(Panel* menu)
+{
+	currentMenu = menu;
+}
+
+void UI::SetCallback(std::function<void(Coordinate)> newCallback)
+{
+	callback = newCallback;
+}
+
+void UI::SetRectCallback(std::function<void(Coordinate, Coordinate)> newCallback)
+{
+	rectCallback = newCallback;
+}
+
+void UI::SetPlacementCallback(std::function<bool(Coordinate, Coordinate)> newCallback)
+{
+	placementCallback = newCallback;
+}
+
+void UI::ChooseConstruct(ConstructionType construct, UIState state)
+{
 	UI::Inst()->SetCallback(boost::bind(Game::PlaceConstruction, _1, construct));
-	UI::Inst()->SetPlacementCallback(boost::bind(Game::CheckPlacement, _1, _2, Construction::Presets[construct].tileReqs));
+	UI::Inst()->SetPlacementCallback(
+			boost::bind(Game::CheckPlacement, _1, _2, Construction::Presets[construct].tileReqs));
 	UI::Inst()->blueprint(Construction::Blueprint(construct));
 	UI::Inst()->state(state);
 	Game::Inst()->Renderer()->SetCursorMode(Cursor_Construct);
@@ -706,24 +802,27 @@ void UI::ChoosePlantHarvest() {
 	UI::Inst()->SetExtraTooltip("Harvest plants");
 }
 
-void UI::ChooseOrderTargetCoordinate(boost::shared_ptr<Squad> squad, Order order) {
+void UI::ChooseOrderTargetCoordinate(std::shared_ptr<Squad> squad, Order order)
+{
 	UI::Inst()->state(UIPLACEMENT);
 	bool autoClose = true;
-	if (order == PATROL) {
+	if (order == PATROL)
+	{
 		autoClose = false;
 		order = GUARD;
 	}
 	UI::Inst()->SetCallback(boost::bind(Game::SetSquadTargetCoordinate, order, _1, squad, autoClose));
-	UI::Inst()->SetPlacementCallback(boost::bind(Game::CheckTree, _1, Coordinate(1,1)));
-	UI::Inst()->blueprint(Coordinate(1,1));
+	UI::Inst()->SetPlacementCallback(boost::bind(Game::CheckTree, _1, Coordinate(1, 1)));
+	UI::Inst()->blueprint(Coordinate(1, 1));
 	Game::Inst()->Renderer()->SetCursorMode(Cursor_Order);
 }
 
-void UI::ChooseOrderTargetEntity(boost::shared_ptr<Squad> squad, Order order) {
+void UI::ChooseOrderTargetEntity(std::shared_ptr<Squad> squad, Order order)
+{
 	UI::Inst()->state(UIPLACEMENT);
 	UI::Inst()->SetCallback(boost::bind(Game::SetSquadTargetEntity, order, _1, squad));
-	UI::Inst()->SetPlacementCallback(boost::bind(Game::CheckTree, _1, Coordinate(1,1)));
-	UI::Inst()->blueprint(Coordinate(1,1));
+	UI::Inst()->SetPlacementCallback(boost::bind(Game::CheckTree, _1, Coordinate(1, 1)));
+	UI::Inst()->blueprint(Coordinate(1, 1));
 	Game::Inst()->Renderer()->SetCursorMode(Cursor_Order);
 }
 
@@ -768,15 +867,20 @@ void UI::ChooseDesignateBog() {
 }
 
 
-boost::weak_ptr<Entity> UI::GetEntity(const Coordinate& pos) {
-	if (pos.X() >= 0 && pos.X() < Map::Inst()->Width() && pos.Y() >= 0 && pos.Y() < Map::Inst()->Height()) {
-		std::set<int> *npcList = Map::Inst()->NPCList(pos);
+std::weak_ptr<Entity> UI::GetEntity(const Coordinate& pos)
+{
+	if (pos.X() >= 0 && pos.X() < Map::Inst()->Width() && pos.Y() >= 0 && pos.Y() < Map::Inst()->Height())
+	{
+		std::set<int>* npcList = Map::Inst()->NPCList(pos);
 		if (!npcList->empty()) return Game::Inst()->GetNPC((*npcList->begin()));
 
-		std::set<int> *itemList = Map::Inst()->ItemList(pos);
-		if (!itemList->empty()) {
-			std::set<boost::weak_ptr<Item> >::iterator itemi = Game::Inst()->freeItems.find(Game::Inst()->itemList[*itemList->begin()]);
-			if (itemi != Game::Inst()->freeItems.end()) {
+		std::set<int>* itemList = Map::Inst()->ItemList(pos);
+		if (!itemList->empty())
+		{
+			std::set<std::shared_ptr<Item> >::iterator itemi = Game::Inst()->freeItems.find(
+					Game::Inst()->itemList[*itemList->begin()]);
+			if (itemi != Game::Inst()->freeItems.end())
+			{
 				return *itemi;
 			}
 		}
@@ -787,16 +891,20 @@ boost::weak_ptr<Entity> UI::GetEntity(const Coordinate& pos) {
 		entity = Map::Inst()->GetConstruction(pos);
 		if (entity > -1) return Game::Inst()->GetConstruction(entity);
 	}
-	return boost::weak_ptr<Entity>();
+	return std::weak_ptr<Entity>();
 }
 
-void UI::HandleUnderCursor(const Coordinate& pos, std::list<boost::weak_ptr<Entity> >* result) {
+void UI::HandleUnderCursor(const Coordinate& pos, std::list<std::weak_ptr<Entity> >* result)
+{
 	result->clear();
 
-	if (Map::Inst()->IsInside(pos)) {
-		std::set<int> *npcList = Map::Inst()->NPCList(pos);
-		if (!npcList->empty()) {
-			for (std::set<int>::iterator npci = npcList->begin(); npci != npcList->end(); ++npci) {
+	if (Map::Inst()->IsInside(pos))
+	{
+		std::set<int>* npcList = Map::Inst()->NPCList(pos);
+		if (!npcList->empty())
+		{
+			for (std::set<int>::iterator npci = npcList->begin(); npci != npcList->end(); ++npci)
+			{
 				result->push_back(Game::Inst()->GetNPC(*npci));
 			}
 		}
@@ -887,8 +995,8 @@ void UI::ChooseCreateItem() {
 	if (item >= 0) {
 		UI::Inst()->state(UIPLACEMENT);
 		UI::Inst()->SetCallback(boost::bind(&Game::CreateItem, Game::Inst(), _1, ItemType(item), false,
-			0, std::vector<boost::weak_ptr<Item> >(), boost::shared_ptr<Container>()));
-		UI::Inst()->SetPlacementCallback(boost::bind(Game::CheckTree, _1, Coordinate(1,1)));
+				0, std::vector<std::shared_ptr<Item> >(), std::shared_ptr<Container>()));
+		UI::Inst()->SetPlacementCallback(boost::bind(Game::CheckTree, _1, Coordinate(1, 1)));
 		UI::Inst()->blueprint(Coordinate(1,1));
 		Game::Inst()->Renderer()->SetCursorMode(Item::Presets[item]);
 	}
@@ -935,45 +1043,57 @@ void UI::ChooseGatherItems() {
 	UI::Inst()->SetExtraTooltip("Gather items");
 }
 
-void UI::ChooseNormalPlacement(boost::function<void(Coordinate)> callback, boost::function<bool(Coordinate, Coordinate)> placement, int cursor, std::string optionalTooltip) {
+void UI::ChooseNormalPlacement(std::function<void(Coordinate)> callback,
+		std::function<bool(Coordinate, Coordinate)> placement, int cursor, std::string optionalTooltip)
+{
 	UI::Inst()->state(UIPLACEMENT);
 	UI::Inst()->SetCallback(callback);
 	UI::Inst()->SetPlacementCallback(placement);
-	UI::Inst()->blueprint(Coordinate(1,1));
+	UI::Inst()->blueprint(Coordinate(1, 1));
 	Game::Inst()->Renderer()->SetCursorMode(cursor);
-	if (optionalTooltip.length() > 0) {
+	if (optionalTooltip.length() > 0)
+	{
 		UI::Inst()->HideMenu();
 		UI::Inst()->SetExtraTooltip(optionalTooltip);
 	}
 }
 
-void UI::ChooseRectPlacement(boost::function<void(Coordinate, Coordinate)> rectCallback, boost::function<bool(Coordinate, Coordinate)> placement, int cursor, std::string optionalTooltip) {
+void UI::ChooseRectPlacement(std::function<void(Coordinate, Coordinate)> rectCallback,
+		std::function<bool(Coordinate, Coordinate)> placement, int cursor, std::string optionalTooltip)
+{
 	UI::Inst()->state(UIRECTPLACEMENT);
 	UI::Inst()->SetRectCallback(rectCallback);
 	UI::Inst()->SetPlacementCallback(placement);
-	UI::Inst()->blueprint(Coordinate(1,1));
+	UI::Inst()->blueprint(Coordinate(1, 1));
 	Game::Inst()->Renderer()->SetCursorMode(cursor);
-	if (optionalTooltip.length() > 0) {
+	if (optionalTooltip.length() > 0)
+	{
 		UI::Inst()->HideMenu();
 		UI::Inst()->SetExtraTooltip(optionalTooltip);
 	}
 }
 
-void UI::ChooseRectPlacementCursor(boost::function<void(Coordinate, Coordinate)> rectCallback, boost::function<bool(Coordinate, Coordinate)> placement, CursorType cursor) {
+void UI::ChooseRectPlacementCursor(std::function<void(Coordinate, Coordinate)> rectCallback,
+		std::function<bool(Coordinate, Coordinate)> placement, CursorType cursor)
+{
 	UI::Inst()->state(UIRECTPLACEMENT);
 	UI::Inst()->SetRectCallback(rectCallback);
 	UI::Inst()->SetPlacementCallback(placement);
-	UI::Inst()->blueprint(Coordinate(1,1));
+	UI::Inst()->blueprint(Coordinate(1, 1));
 	Game::Inst()->Renderer()->SetCursorMode(cursor);
 }
 
-void UI::ChooseABPlacement(boost::function<void(Coordinate)> callback, boost::function<bool(Coordinate, Coordinate)> placement, int cursor, std::string optionalTooltip) {
+void
+UI::ChooseABPlacement(std::function<void(Coordinate)> callback, std::function<bool(Coordinate, Coordinate)> placement,
+		int cursor, std::string optionalTooltip)
+{
 	UI::Inst()->state(UIABPLACEMENT);
 	UI::Inst()->SetCallback(callback);
 	UI::Inst()->SetPlacementCallback(placement);
-	UI::Inst()->blueprint(Coordinate(1,1));
+	UI::Inst()->blueprint(Coordinate(1, 1));
 	Game::Inst()->Renderer()->SetCursorMode(cursor);
-	if (optionalTooltip.length() > 0) {
+	if (optionalTooltip.length() > 0)
+	{
 		UI::Inst()->HideMenu();
 		UI::Inst()->SetExtraTooltip(optionalTooltip);
 	}
