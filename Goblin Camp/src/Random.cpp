@@ -13,7 +13,6 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
 #include <boost/random.hpp>
 #include <ctime>
@@ -23,7 +22,8 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "Random.hpp"
 #include "Logger.hpp"
 
-namespace Globals {
+namespace Globals
+{
 	/**
 		The global pseudo-random number generator.
 		Seeded in \ref Random::Init.
@@ -31,7 +31,8 @@ namespace Globals {
 	Random::Generator generator;
 }
 
-namespace {
+namespace
+{
 	/**
 		Common code for \ref Random::Generator functions.
 		

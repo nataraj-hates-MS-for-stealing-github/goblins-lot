@@ -13,15 +13,15 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <string>
 #include <boost/assert.hpp>
 #include <libtcod.hpp>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <boost/algorithm/string.hpp>
 
-namespace fs = boost::filesystem;
+namespace fs = std::filesystem;
 
 #include "Game.hpp"
 #include "Logger.hpp"
@@ -34,7 +34,8 @@ namespace fs = boost::filesystem;
 #include "scripting/Engine.hpp"
 #include "Faction.hpp"
 
-namespace Globals {
+namespace Globals
+{
 	/**
 		List of loaded mods. NB: removing an entry from this list does not unload the mod.
 	*/
@@ -42,7 +43,8 @@ namespace Globals {
 	std::list<TilesetModMetadata> availableTilesetMods;
 }
 
-namespace {
+namespace
+{
 	struct ModListener : public ITCODParserListener {
 		Mods::Metadata *ptr;
 		

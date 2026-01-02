@@ -15,16 +15,19 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <boost/cstdint.hpp>
-#include <ctime>
+#include <string>
+#include <vector>
+#include <filesystem>
 
-namespace Data {
+namespace Data
+{
 	// saves
-	struct Save {
+	struct Save
+	{
 		std::string filename, size, date;
-		time_t timestamp; // for sorting
-		
-		Save(const std::string&, boost::uintmax_t, time_t);
+		std::filesystem::file_time_type timestamp; // for sorting
+
+		Save(const std::string&, boost::uintmax_t, std::filesystem::file_time_type);
 	};
 	
 	// http://www.sgi.com/tech/stl/LessThanComparable.html

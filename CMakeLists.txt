@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 2.8.9) # Do not raise it without a reason. Bump o
 # set the project name
 project(GoblinCamp C CXX)
 
-SET(CMAKE_CXX_FLAGS "-std=c++11 -DBOOST_NO_CXX11_SCOPED_ENUMS -DBOOST_NO_SCOPED_ENUMS")  # FIXME move to add_compile_options() later
+SET(CMAKE_CXX_FLAGS "-std=c++17 -DBOOST_NO_CXX11_SCOPED_ENUMS -DBOOST_NO_SCOPED_ENUMS")  # FIXME move to add_compile_options() later
 
 #  -DBOOST_NO_CXX11_SCOPED_ENUMS -DBOOST_NO_SCOPED_ENUMS  https://stackoverflow.com/questions/18783790/boostfilesystemcopy-file-missing-symbol-in-c11 
 # and Goblin Camp/src/data/Data.cpp fs::copy_file(source, target);
@@ -83,7 +83,7 @@ SET (main_SRC
 "Goblin Camp/src/Logger.cpp"
 "Goblin Camp/src/Map.cpp"
 "Goblin Camp/src/MapMarker.cpp"
-"Goblin Camp/src/MapRenderer.cpp"
+#"Goblin Camp/src/MapRenderer.cpp"
 "Goblin Camp/src/NPC.cpp"
 "Goblin Camp/src/NatureObject.cpp"
 "Goblin Camp/src/Random.cpp"
@@ -101,6 +101,8 @@ SET (main_SRC
 "Goblin Camp/src/Water.cpp"
 "Goblin Camp/src/Weather.cpp"
 "Goblin Camp/src/Version.cpp"
+##### New files from Andres
+"Goblin Camp/src/WindowConfig.cpp"
 )
 
 SET (scripting_SRC
@@ -175,7 +177,18 @@ SET (UI_SRC
 "Goblin Camp/src/UI/SquadsDialog.cpp"
 "Goblin Camp/src/UI/StockManagerDialog.cpp"
 "Goblin Camp/src/UI/Tooltip.cpp"
-"Goblin Camp/src/UI/UIComponents.cpp"
+#"Goblin Camp/src/UI/UIComponents.cpp"
+##### New files from Andres
+"Goblin Camp/src/UI/Dialog.cpp"
+"Goblin Camp/src/UI/UIContainer.cpp"
+"Goblin Camp/src/UI/Panel.cpp"
+"Goblin Camp/src/UI/Frame.cpp"
+"Goblin Camp/src/UI/Button.cpp"
+"Goblin Camp/src/UI/Label.cpp"
+"Goblin Camp/src/UI/ScrollPanel.cpp"
+"Goblin Camp/src/UI/TextBox.cpp"
+"Goblin Camp/src/UI/Spinner.cpp"
+"Goblin Camp/src/UI/Grid.cpp"
 )
 
 SET (tileRenderer_SRC
@@ -229,6 +242,7 @@ target_link_libraries("goblin-camp"
   ${ZLIB_LIBRARIES}
   ${OPENGL_LIBRARIES}
   ${PNG_LIBRARY}
+  stdc++fs
 )
 
 INSTALL(TARGETS "goblin-camp" RUNTIME DESTINATION ${GOBLIN_CAMP_BINDIR})

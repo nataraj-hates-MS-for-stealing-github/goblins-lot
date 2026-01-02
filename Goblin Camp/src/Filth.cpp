@@ -13,7 +13,7 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include "Random.hpp"
 #include "Filth.hpp"
@@ -26,7 +26,9 @@ FilthNode::FilthNode(const Coordinate& pos, int ndep) : pos(pos)
 	Depth(ndep);
 }
 
-FilthNode::~FilthNode() {}
+FilthNode::~FilthNode()
+{
+}
 
 void FilthNode::Update() {
 }

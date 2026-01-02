@@ -16,10 +16,12 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 
 #pragma once
 
+#include <memory>
+#include <filesystem>
+
 #include <boost/noncopyable.hpp>
-#include <boost/shared_ptr.hpp>
-#include <boost/filesystem.hpp>
 #include <libtcod.hpp>
+
 #include "tileRenderer/TileSetLoader.hpp"
 #include "tileRenderer/TileSet.hpp"
 #include "tileRenderer/TileSetTexture.hpp"
@@ -33,23 +35,29 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 class TileSetParserV2 : public ITCODParserListener, private boost::noncopyable
 {
 public:
-	explicit TileSetParserV2(boost::shared_ptr<TilesetRenderer> spriteFactory);
+	explicit TileSetParserV2(std::shared_ptr<TilesetRenderer> spriteFactory);
+
 	~TileSetParserV2();
 
-	boost::shared_ptr<TileSet> Run(boost::filesystem::path tileSetPath);
-	void Modify(boost::shared_ptr<TileSet> tileset, boost::filesystem::path modPath);
+	std::shared_ptr<TileSet> Run(std::filesystem::path tileSetPath);
 
-	bool parserNewStruct(TCODParser *parser,const TCODParserStruct *str,const char *name);
-	bool parserFlag(TCODParser *parser,const char *name);
-	bool parserProperty(TCODParser *pakrser,const char *name, TCOD_value_type_t type, TCOD_value_t value);
-	bool parserEndStruct(TCODParser *parser,const TCODParserStruct *str, const char *name);
-	void error(const char *msg);
+	void Modify(std::shared_ptr<TileSet> tileset, std::filesystem::path modPath);
+
+	bool parserNewStruct(TCODParser* parser, const TCODParserStruct* str, const char* name);
+
+	bool parserFlag(TCODParser* parser, const char* name);
+
+	bool parserProperty(TCODParser* pakrser, const char* name, TCOD_value_type_t type, TCOD_value_t value);
+
+	bool parserEndStruct(TCODParser* parser, const TCODParserStruct* str, const char* name);
+
+	void error(const char* msg);
 
 private:
 	TCODParser parser;
-	boost::shared_ptr<TilesetRenderer> spriteFactory;
+	std::shared_ptr<TilesetRenderer> spriteFactory;
 
-	boost::shared_ptr<TileSet> tileSet;
+	std::shared_ptr<TileSet> tileSet;
 	bool success;
 	bool readTexture;
 	bool extendingExisting;
@@ -66,14 +74,14 @@ private:
 		PS_STATUS_EFFECT
 	};
 	TileSetParserV2::ParserState currentParsingState;
-	
+
 	// Path where textures are found
-	boost::filesystem::path tileSetPath;
-	boost::shared_ptr<TileSetTexture> currentTexture;
+	std::filesystem::path tileSetPath;
+	std::shared_ptr<TileSetTexture> currentTexture;
 
 	std::string tileSetName;
 	int tileWidth;
-	int tileHeight;	
+	int tileHeight;
 
 	std::vector<int> markerFrames;
 	int markerFPS;
@@ -81,13 +89,17 @@ private:
 	std::vector<int> fireFrames;
 	int fireFPS;
 
-	struct AnimatedSpriteFactory {
+	struct AnimatedSpriteFactory
+	{
 		std::vector<int> sprites;
 		int fps;
 
-		AnimatedSpriteFactory() : sprites(), fps(15) {}
+		AnimatedSpriteFactory() : sprites(), fps(15)
+		{
+		}
 
-		Sprite_ptr Build(boost::shared_ptr<TilesetRenderer> spriteFactory, boost::shared_ptr<TileSetTexture> currentTexture);
+		Sprite_ptr
+		Build(std::shared_ptr<TilesetRenderer> spriteFactory, std::shared_ptr<TileSetTexture> currentTexture);
 	};
 	AnimatedSpriteFactory animSpriteFactory;
 	ConstructionSpriteFactory constructionFactory;
@@ -106,17 +118,22 @@ private:
 	void ApplyCorruptionOverrides();
 };
 
-class TileSetMetadataParserV2 : public ITCODParserListener {
+class TileSetMetadataParserV2 : public ITCODParserListener
+{
 public:
 	TileSetMetadataParserV2();
 
-	TileSetMetadata Run(boost::filesystem::path path);
+	TileSetMetadata Run(std::filesystem::path path);
 
-	bool parserNewStruct(TCODParser *parser,const TCODParserStruct *str,const char *name);
-	bool parserFlag(TCODParser *parser,const char *name);
-	bool parserProperty(TCODParser *parser,const char *name, TCOD_value_type_t type, TCOD_value_t value);
-	bool parserEndStruct(TCODParser *parser,const TCODParserStruct *str, const char *name);
-	void error(const char *msg);
+	bool parserNewStruct(TCODParser* parser, const TCODParserStruct* str, const char* name);
+
+	bool parserFlag(TCODParser* parser, const char* name);
+
+	bool parserProperty(TCODParser* parser, const char* name, TCOD_value_type_t type, TCOD_value_t value);
+
+	bool parserEndStruct(TCODParser* parser, const TCODParserStruct* str, const char* name);
+
+	void error(const char* msg);
 
 private:
 	TCODParser parser;
@@ -124,21 +141,26 @@ private:
 
 };
 
-class TileSetModMetadataParserV2 : public ITCODParserListener {
+class TileSetModMetadataParserV2 : public ITCODParserListener
+{
 public:
 	TileSetModMetadataParserV2();
 
-	std::list<TilesetModMetadata> Run(boost::filesystem::path path);
+	std::list<TilesetModMetadata> Run(std::filesystem::path path);
 
-	bool parserNewStruct(TCODParser *parser,const TCODParserStruct *str,const char *name);
-	bool parserFlag(TCODParser *parser,const char *name);
-	bool parserProperty(TCODParser *parser,const char *name, TCOD_value_type_t type, TCOD_value_t value);
-	bool parserEndStruct(TCODParser *parser,const TCODParserStruct *str, const char *name);
-	void error(const char *msg);
+	bool parserNewStruct(TCODParser* parser, const TCODParserStruct* str, const char* name);
+
+	bool parserFlag(TCODParser* parser, const char* name);
+
+	bool parserProperty(TCODParser* parser, const char* name, TCOD_value_type_t type, TCOD_value_t value);
+
+	bool parserEndStruct(TCODParser* parser, const TCODParserStruct* str, const char* name);
+
+	void error(const char* msg);
 
 private:
 	TCODParser parser;
 	std::list<TilesetModMetadata> metadata;
-	boost::filesystem::path location;
+	std::filesystem::path location;
 
 };

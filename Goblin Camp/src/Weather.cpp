@@ -13,7 +13,6 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
 #include "Weather.hpp"
 #include "Random.hpp"
@@ -21,13 +20,17 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "GCamp.hpp"
 
 Weather::Weather(Map* vmap) : map(vmap), windDirection(NORTH),
-	prevailingWindDirection(NORTH), currentWeather(NORMALWEATHER), 
-	tileChange(false),
-	changeAll(false), tileChangeRate(0), changePosition(0),
-	currentSeason(-1) {
+							  prevailingWindDirection(NORTH), currentWeather(NORMALWEATHER),
+							  tileChange(false),
+							  changeAll(false), tileChangeRate(0), changePosition(0),
+							  currentSeason(-1)
+{
 }
 
-Direction Weather::GetWindDirection() { return windDirection; }
+Direction Weather::GetWindDirection()
+{
+	return windDirection;
+}
 
 void Weather::RandomizeWind() {
 	prevailingWindDirection = static_cast<Direction>(Random::Generate(7));

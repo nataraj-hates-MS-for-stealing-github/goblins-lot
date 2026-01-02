@@ -14,7 +14,6 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 
-#include "stdafx.hpp"
 #include "tileRenderer/PermutationTable.hpp"
  
 PermutationTable::PermutationTable(int pow)
@@ -35,10 +34,10 @@ PermutationTable::PermutationTable(int pow)
 	}
 }
 
-PermutationTable::PermutationTable(int pow, uint32 seed)
- : 	table(),
-	power(pow),
-	bitMask((1 << pow) - 1) 
+PermutationTable::PermutationTable(int pow, std::uint32_t seed)
+		: table(),
+		  power(pow),
+		  bitMask((1 << pow) - 1)
 {
 	TCODRandom random(seed, TCOD_RNG_CMWC);
 	int size = 1 << pow;

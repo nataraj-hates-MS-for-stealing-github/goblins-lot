@@ -13,24 +13,24 @@
  
  You should have received a copy of the GNU General Public License 
  along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
-#include <string>
-
-#include <libtcod.hpp>
-#include <boost/lexical_cast.hpp>
-#include <boost/algorithm/string.hpp>
-#include <boost/format.hpp>
-
-#include "UI/JobDialog.hpp"
-#include "JobManager.hpp"
 #include "UI/ScrollPanel.hpp"
+#include "UI/JobDialog.hpp"
+#include "Coordinate.hpp"
 
-void JobDialog::Draw(int _x, int _y, int scroll, int width, int height, TCODConsole* console) {
+#include "Game.hpp"
+#include "JobManager.hpp"
+#include "WindowConfig.hpp"
+
+using namespace Goblin;
+
+void JobDialog::Draw(int _x, int _y, int scroll, int width, int height, TCODConsole* console)
+{
 	JobManager::Inst()->Draw(Coordinate(_x + 1, _y), scroll, width, height, console);
 }
 
-int JobDialog::TotalHeight() {
+int JobDialog::TotalHeight()
+{
 	return JobManager::Inst()->JobAmount();
 }
 
@@ -41,8 +41,9 @@ Dialog* JobDialog::JobListingDialog() {
 #ifdef DEBUG
 		width = 100;
 #endif
-		int height = Game::Inst()->ScreenHeight() - 20;
-		jobListingDialog = new Dialog(new ScrollPanel(0, 0, width, height, new JobDialog(), false), "Jobs", width, height);
+		int height = WindowConfig::getHeight() - 20;
+		jobListingDialog = new Dialog(new ScrollPanel(0, 0, width, height, new JobDialog(), false),
+				"Jobs", width, height);
 	}
 	return jobListingDialog;
 }

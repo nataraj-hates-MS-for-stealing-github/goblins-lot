@@ -13,11 +13,12 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <libtcod.hpp>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include <boost/algorithm/string.hpp>
+
 #ifdef DEBUG
 #include <iostream>
 #include <boost/format.hpp>
@@ -42,16 +43,17 @@ boost::unordered_map<std::string, ItemType> Item::itemCategoryNames = boost::uno
 std::multimap<StatusEffectType, ItemType> Item::EffectRemovers = std::multimap<StatusEffectType, ItemType>();
 std::multimap<StatusEffectType, ItemType> Item::GoodEffectAdders = std::multimap<StatusEffectType, ItemType>();
 
-Item::Item(const Coordinate& startPos, ItemType typeval, int owner, std::vector<boost::weak_ptr<Item> > components) :
-	Entity(),
+Item::Item(const Coordinate& startPos, ItemType typeval, int owner,
+		std::vector<std::shared_ptr<Item> > components) :
+		Entity(),
 
-	type(typeval),
-	flammable(false),
-	decayCounter(-1),
+		type(typeval),
+		flammable(false),
+		decayCounter(-1),
 
-	attemptedStore(false),
-	container(boost::weak_ptr<Item>()),
-	internal(false)
+		attemptedStore(false),
+		container(std::shared_ptr<Item>()),
+		internal(false)
 {
 	SetFaction(owner);
 	pos = startPos;
@@ -81,10 +83,12 @@ Item::Item(const Coordinate& startPos, ItemType typeval, int owner, std::vector<
 		}
 
 		if (components.size() > 0) {
-			for (int i = 0; i < (signed int)components.size(); ++i) {
-				if (components[i].lock()) {
-					color = TCODColor::lerp(color, components[i].lock()->Color(), 0.35f);
-					if (components[i].lock()->IsFlammable()) flame += 2;
+			for (int i = 0; i < (signed int)components.size(); ++i)
+			{
+				if (components[i])
+				{
+					color = TCODColor::lerp(color, components[i]->Color(), 0.35f);
+					if (components[i]->IsFlammable()) flame += 2;
 					else --flame;
 				}
 			}
@@ -142,36 +146,45 @@ void Item::Color(TCODColor col) {color = col;}
 
 void Item::Position(const Coordinate& p) {
 	if (map->IsInside(p)) {
-		if (!internal && !container.lock()) map->ItemList(pos)->erase(uid);
+		if (!internal && !container) map->ItemList(pos)->erase(uid);
 		pos = p;
-		if (!internal && !container.lock()) map->ItemList(pos)->insert(uid);
+		if (!internal && !container) map->ItemList(pos)->insert(uid);
 	}
 }
-Coordinate Item::Position() {
-	if (container.lock()) return container.lock()->Position();
+Coordinate Item::Position()
+{
+	if (container) return container->Position();
 	return this->Entity::Position();
 }
 
-void Item::Reserve(bool value) {
+void Item::Reserve(bool value)
+{
 	reserved = value;
-	if (!reserved && !container.lock() && !attemptedStore) {
+	if (!reserved && !container && !attemptedStore)
+	{
 		attemptedStore = true;
-		Game::Inst()->StockpileItem(boost::static_pointer_cast<Item>(shared_from_this()));
+		Game::Inst()->StockpileItem(std::static_pointer_cast<Item>(shared_from_this()));
 	}
 }
 
-void Item::PutInContainer(boost::weak_ptr<Item> con) {
+void Item::PutInContainer(std::shared_ptr<Item> con)
+{
 	container = con;
 	attemptedStore = false;
 
-	Game::Inst()->ItemContained(boost::static_pointer_cast<Item>(shared_from_this()), !!container.lock());
+	Game::Inst()->ItemContained(std::static_pointer_cast<Item>(shared_from_this()), !!container);
 
-	if (!container.lock() && !reserved) {
-		Game::Inst()->StockpileItem(boost::static_pointer_cast<Item>(shared_from_this()));
+	if (!container && !reserved)
+	{
+		Game::Inst()->StockpileItem(std::static_pointer_cast<Item>(shared_from_this()));
 		attemptedStore = true;
 	}
 }
-boost::weak_ptr<Item> Item::ContainedIn() {return container;}
+
+std::shared_ptr<Item> Item::ContainedIn()
+{
+	return container;
+}
 
 int Item::GetGraphic() {return graphic;}
 
@@ -257,23 +270,27 @@ public:
 
 		//Fruits
 		for (std::map<int, std::vector<std::string> >::iterator itemi = presetFruits.begin();
-			itemi != presetFruits.end(); ++itemi) {
-				for (std::vector<std::string>::iterator fruiti = itemi->second.begin(); 
-					fruiti != itemi->second.end(); ++fruiti) {
-						Item::Presets[itemi->first].fruits.push_back(Item::StringToItemType(*fruiti));
-				}
+			itemi != presetFruits.end(); ++itemi)
+		{
+			for (std::vector<std::string>::iterator fruiti = (itemi)->second.begin();
+				 fruiti != itemi->second.end(); ++fruiti)
+			{
+				Item::Presets[itemi->first].fruits.push_back(Item::StringToItemType(*fruiti));
+			}
 		}
 
 		//Decay
 		for (std::map<int, std::vector<std::string> >::iterator itemi = presetDecay.begin();
-			itemi != presetDecay.end(); ++itemi) {
-				for (std::vector<std::string>::iterator decayi = itemi->second.begin(); 
-					decayi != itemi->second.end(); ++decayi) {
-						if (boost::iequals(*decayi, "Filth"))
-							Item::Presets[itemi->first].decayList.push_back(-1);
-						else
-							Item::Presets[itemi->first].decayList.push_back(Item::StringToItemType(*decayi));
-				}
+			itemi != presetDecay.end(); ++itemi)
+		{
+			for (std::vector<std::string>::iterator decayi = (itemi)->second.begin();
+				 decayi != (itemi)->second.end(); ++decayi)
+			{
+				if (boost::iequals(*decayi, "Filth"))
+					Item::Presets[(itemi)->first].decayList.push_back(-1);
+				else
+					Item::Presets[(itemi)->first].decayList.push_back(Item::StringToItemType(*decayi));
+			}
 		}
 
 		//Projectiles
@@ -549,18 +566,25 @@ int Item::Resistance(int i) const { return resistances[i]; }
 
 void Item::SetVelocity(int speed) {
 	velocity = speed;
-	if (speed > 0) {
-		Game::Inst()->flyingItems.insert(boost::static_pointer_cast<Item>(shared_from_this()));
-	} else {
+	if (speed > 0)
+	{
+		Game::Inst()->flyingItems.insert(std::static_pointer_cast<Item>(shared_from_this()));
+	} else
+	{
 		//The item has moved before but has now stopped
-		Game::Inst()->stoppedItems.push_back(boost::static_pointer_cast<Item>(shared_from_this()));
-		if (!map->IsWalkable(pos)) {
-			for (int radius = 1; radius < 10; ++radius) {
+		Game::Inst()->stoppedItems.push_back(std::static_pointer_cast<Item>(shared_from_this()));
+		if (!map->IsWalkable(pos))
+		{
+			for (int radius = 1; radius < 10; ++radius)
+			{
 				//TODO consider using something more believable here; the item would jump over 9 walls?
-				for (int ix = pos.X() - radius; ix <= pos.X() + radius; ++ix) {
-					for (int iy = pos.Y() - radius; iy <= pos.Y() + radius; ++iy) {
-						Coordinate p(ix,iy);
-						if (map->IsWalkable(p)) {
+				for (int ix = pos.X() - radius; ix <= pos.X() + radius; ++ix)
+				{
+					for (int iy = pos.Y() - radius; iy <= pos.Y() + radius; ++iy)
+					{
+						Coordinate p(ix, iy);
+						if (map->IsWalkable(p))
+						{
 							Position(p);
 							return;
 						}
@@ -583,8 +607,11 @@ void Item::UpdateVelocity() {
 
 					if (map->BlocksWater(t) || !map->IsWalkable(t)) { //We've hit an obstacle
 						Attack attack = GetAttack();
-						if (map->GetConstruction(t) > -1) {
-							if (boost::shared_ptr<Construction> construct = Game::Inst()->GetConstruction(map->GetConstruction(t)).lock()) {
+						if (map->GetConstruction(t) > -1)
+						{
+							if (std::shared_ptr<Construction> construct = Game::Inst()->GetConstruction(
+									map->GetConstruction(t)).lock())
+							{
 								construct->Damage(&attack);
 							}
 						}
@@ -592,9 +619,10 @@ void Item::UpdateVelocity() {
 						return;
 					}
 					if (map->NPCList(t)->size() > 0) { //Hit a creature
-						if (Random::Generate(std::max(1, flightPath.back().height) - 1) < (signed int)(2 + map->NPCList(t)->size())) {
+						if (Random::Generate(std::max(1, flightPath.back().height) - 1) < (signed int)(2 + map->NPCList(t)->size()))
+						{
 							Attack attack = GetAttack();
-							boost::shared_ptr<NPC> npc = Game::Inst()->GetNPC(*map->NPCList(t)->begin());
+							std::shared_ptr<NPC> npc = Game::Inst()->GetNPC(*map->NPCList(t)->begin());
 							npc->Damage(&attack);
 
 							Position(flightPath.back().coord);
@@ -626,9 +654,10 @@ void Item::Impact(int speedChange) {
 	flightPath.clear();
 
 	if (speedChange >= 10 && Random::Generate(9) < 7) DecreaseCondition(); //A sudden impact will damage the item
-	if (condition == 0) { //Note that condition < 0 means that it is not damaged by impacts
+	if (condition == 0)
+	{ //Note that condition < 0 means that it is not damaged by impacts
 		//The item has impacted and broken. Create debris owned by no one
-		std::vector<boost::weak_ptr<Item> > component(1, boost::static_pointer_cast<Item>(shared_from_this()));
+		std::vector<std::shared_ptr<Item> > component(1, std::static_pointer_cast<Item>(shared_from_this()));
 		Game::Inst()->CreateItem(Position(), Item::StringToItemType("debris"), false, -1, component);
 		//Game::Update removes all condition==0 items in the stopped items list, which is where this item will be
 	}
@@ -638,18 +667,22 @@ bool Item::IsFlammable() { return flammable; }
 
 void Item::UpdateEffectItems() {
 	int index = -1;
-	for (std::vector<ItemPreset>::iterator itemi = Presets.begin(); itemi != Presets.end(); ++itemi) {
+	for (std::vector<ItemPreset>::iterator itemi = Presets.begin(); itemi != Presets.end(); ++itemi)
+	{
 		++index;
-		for (std::vector<std::pair<StatusEffectType, int> >::iterator remEffi = itemi->removesEffects.begin();
-			remEffi != itemi->removesEffects.end(); ++remEffi) {
-				EffectRemovers.insert(std::make_pair(remEffi->first, (ItemType)index));
+		for (std::vector<std::pair<StatusEffectType, int> >::iterator remEffi = (itemi)->removesEffects.begin();
+			 remEffi != (itemi)->removesEffects.end(); ++remEffi)
+		{
+			EffectRemovers.insert(std::make_pair(remEffi->first, (ItemType)index));
 		}
-		for (std::vector<std::pair<StatusEffectType, int> >::iterator addEffi = itemi->addsEffects.begin();
-			addEffi != itemi->addsEffects.end(); ++addEffi) {
-				StatusEffect effect(addEffi->first);
-				if (!effect.negative) {
-					GoodEffectAdders.insert(std::make_pair(addEffi->first, (ItemType)index));
-				}
+		for (std::vector<std::pair<StatusEffectType, int> >::iterator addEffi = (itemi)->addsEffects.begin();
+			 addEffi != (itemi)->addsEffects.end(); ++addEffi)
+		{
+			StatusEffect effect(addEffi->first);
+			if (!effect.negative)
+			{
+				GoodEffectAdders.insert(std::make_pair(addEffi->first, (ItemType)index));
+			}
 		}
 	}
 }
@@ -781,16 +814,18 @@ void OrganicItem::load(InputArchive& ar, const unsigned int version) {
 
 WaterItem::WaterItem(Coordinate pos, ItemType typeVal) : OrganicItem(pos, typeVal) {}
 
-void WaterItem::PutInContainer(boost::weak_ptr<Item> con) {
+void WaterItem::PutInContainer(std::shared_ptr<Item> con)
+{
 	container = con;
 	attemptedStore = false;
 
-	Game::Inst()->ItemContained(boost::static_pointer_cast<Item>(shared_from_this()), !!container.lock());
+	Game::Inst()->ItemContained(std::static_pointer_cast<Item>(shared_from_this()), !!container);
 
-	if (!container.lock() && !reserved) {
+	if (!container && !reserved)
+	{
 		//WaterItems transform into an actual waternode if not contained
 		Game::Inst()->CreateWater(Position(), 1);
-		Game::Inst()->RemoveItem(boost::static_pointer_cast<Item>(shared_from_this()));
+		Game::Inst()->RemoveItem(std::static_pointer_cast<Item>(shared_from_this()));
 	}
 }
 

@@ -13,13 +13,15 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <boost/serialization/map.hpp>
+
 #if BOOST_VERSION >= 106700
 // Since boost 1.67 you need this to use ::next ot ::prior
 // TODO may be this is temproary, and later should go back to boost/utility.hpp
 #include <boost/next_prior.hpp>
+
 #endif
 
 
@@ -31,12 +33,14 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "JobManager.hpp"
 #include "StockManager.hpp"
 
-FarmPlot::FarmPlot(ConstructionType type, int symbol, Coordinate target) : Stockpile(type, symbol, target),
-	tilled(false),
-	growth(std::map<Coordinate, int>())
+FarmPlot::FarmPlot(ConstructionType type, int symbol, Coordinate target) : Stockpile(type, symbol,
+		target),
+																		   tilled(false),
+																		   growth(std::map<Coordinate, int>())
 {
 	//Farmplots are a form of stockpile, disallow all items so they don't get stored here
-	for (int i = 0; i < Game::ItemCatCount; ++i) {
+	for (int i = 0; i < Game::ItemCatCount; ++i)
+	{
 		allowed[i] = false;
 	}
 
@@ -64,9 +68,11 @@ void FarmPlot::Draw(Coordinate upleft, TCODConsole* console) {
 						console->setChar(screenx, screeny, (graphic[1]));
 
 						if (!containers[p]->empty()) {
-							boost::weak_ptr<Item> item = containers[p]->GetFirstItem();
-							if (item.lock()) {
-								console->putCharEx(screenx, screeny, item.lock()->GetGraphic(), item.lock()->Color(), TCODColor::black);
+							std::shared_ptr<Item> item = containers[p]->GetFirstItem();
+							if (item)
+							{
+								console->putCharEx(screenx, screeny, item->GetGraphic(), item->Color(),
+										TCODColor::black);
 							}
 						}
 
@@ -79,33 +85,45 @@ void FarmPlot::Draw(Coordinate upleft, TCODConsole* console) {
 	}
 }
 
-void FarmPlot::Update() {
+void FarmPlot::Update()
+{
 	if (!tilled) graphic[1] = 176;
-	for (std::map<Coordinate, boost::shared_ptr<Container> >::iterator containerIt = containers.begin(); containerIt != containers.end(); ++containerIt) {
+	for (std::map<Coordinate, std::shared_ptr<Container> >::iterator containerIt = containers.begin();
+		 containerIt != containers.end(); ++containerIt)
+	{
 		++growth[containerIt->first];
 		//Normal plants ought to grow seed -> young plant -> mature plant -> fruits, which means 3
 		//growths before giving fruit. 3 * 2 months means 6 months from seed to fruits
-		if (!containerIt->second->empty() && growth[containerIt->first] > MONTH_LENGTH * 2 && Random::Generate(4) == 0) {
-			boost::weak_ptr<OrganicItem> plant(boost::static_pointer_cast<OrganicItem>(containerIt->second->GetFirstItem().lock()));
-			if (plant.lock() && !plant.lock()->Reserved()) {
-				if (Random::Generate(9) == 0) { //Chance for the plant to die
+		if (!containerIt->second->empty() && growth[containerIt->first] > MONTH_LENGTH * 2 && Random::Generate(4) == 0)
+		{
+			std::shared_ptr<OrganicItem> plant(
+					std::static_pointer_cast<OrganicItem>(containerIt->second->GetFirstItem()));
+			if (plant && !plant->Reserved())
+			{
+				if (Random::Generate(9) == 0)
+				{ //Chance for the plant to die
 					containerIt->second->RemoveItem(plant);
-					Game::Inst()->CreateItem(plant.lock()->Position(), Item::StringToItemType("Dead plant"), true);
+					Game::Inst()->CreateItem(plant->Position(), Item::StringToItemType("Dead plant"), true);
 					Game::Inst()->RemoveItem(plant);
 					growth[containerIt->first] = 0;
-				} else {
-					if (plant.lock()->Growth() > -1) { //Plant is stil growing
-						int newPlant = Game::Inst()->CreateItem(plant.lock()->Position(), plant.lock()->Growth());
+				}
+				else
+				{
+					if (plant->Growth() > -1)
+					{ //Plant is stil growing
+						int newPlant = Game::Inst()->CreateItem(plant->Position(), plant->Growth());
 						containerIt->second->RemoveItem(plant);
 						containerIt->second->AddItem(Game::Inst()->GetItem(newPlant));
 						Game::Inst()->RemoveItem(plant);
 						growth[containerIt->first] = 0;
-					} else { //Plant has grown to full maturity, and should be harvested
-						boost::shared_ptr<Job> harvestJob(new Job("Harvest", HIGH, 0, true));
+					}
+					else
+					{ //Plant has grown to full maturity, and should be harvested
+						std::shared_ptr<Job> harvestJob(new Job("Harvest", HIGH, 0, true));
 						harvestJob->ReserveEntity(plant);
-						harvestJob->tasks.push_back(Task(MOVE, plant.lock()->Position()));
-						harvestJob->tasks.push_back(Task(TAKE, plant.lock()->Position(), plant));
-						harvestJob->tasks.push_back(Task(HARVEST, plant.lock()->Position(), plant));
+						harvestJob->tasks.push_back(Task(MOVE, plant->Position()));
+						harvestJob->tasks.push_back(Task(TAKE, plant->Position(), plant));
+						harvestJob->tasks.push_back(Task(HARVEST, plant->Position(), plant));
 						JobManager::Inst()->AddJob(harvestJob);
 						growth[containerIt->first] = 0;
 					}
@@ -117,30 +135,39 @@ void FarmPlot::Update() {
 
 int FarmPlot::Use() {
 	++progress;
-	if (progress >= 100) {
+	if (progress >= 100)
+	{
 		tilled = true;
 		graphic[1] = '~';
 		progress = 0;
 
 		bool seedsLeft = true;
-		std::map<Coordinate, boost::shared_ptr<Container> >::iterator containerIt = containers.begin();
-		while (seedsLeft && containerIt != containers.end()) {
-			while (!containerIt->second->empty() || reserved[containerIt->first]) {
+		std::map<Coordinate, std::shared_ptr<Container> >::iterator containerIt = containers.begin();
+		while (seedsLeft && containerIt != containers.end())
+		{
+			while (!containerIt->second->empty() || reserved[containerIt->first])
+			{
 				++containerIt;
 				if (containerIt == containers.end()) return 100;
 			}
 			seedsLeft = false;
-			if (containerIt->first.X() >= 0 && containerIt->first.Y() >= 0 && containerIt->second) {
-				for (std::map<ItemType, bool>::iterator seedi = allowedSeeds.begin(); seedi != allowedSeeds.end(); ++seedi) {
+			if (containerIt->first.X() >= 0 && containerIt->first.Y() >= 0 && containerIt->second)
+			{
+				for (std::map<ItemType, bool>::iterator seedi = allowedSeeds.begin();
+					 seedi != allowedSeeds.end(); ++seedi)
+				{
 					growth[containerIt->first] = -(MONTH_LENGTH / 2) + Random::Generate(MONTH_LENGTH - 1);
-					if (seedi->second) {
-						boost::weak_ptr<Item> seed = Game::Inst()->FindItemByTypeFromStockpiles(seedi->first, Center());
-						if (seed.lock()) {
-							boost::shared_ptr<Job> plantJob(new Job("Plant " + Item::ItemTypeToString(seedi->first)));
+					if (seedi->second)
+					{
+						std::shared_ptr<Item> seed = Game::Inst()->FindItemByTypeFromStockpiles(seedi->first, Center());
+						if (seed)
+						{
+							std::shared_ptr<Job> plantJob(new Job("Plant " + Item::ItemTypeToString(seedi->first)));
 							plantJob->ReserveEntity(seed);
-							plantJob->ReserveSpot(boost::static_pointer_cast<Stockpile>(shared_from_this()), containerIt->first, seed.lock()->Type());
-							plantJob->tasks.push_back(Task(MOVE, seed.lock()->Position()));
-							plantJob->tasks.push_back(Task(TAKE, seed.lock()->Position(), seed));
+							plantJob->ReserveSpot(std::static_pointer_cast<Stockpile>(shared_from_this()),
+									containerIt->first, seed->Type());
+							plantJob->tasks.push_back(Task(MOVE, seed->Position()));
+							plantJob->tasks.push_back(Task(TAKE, seed->Position(), seed));
 							plantJob->tasks.push_back(Task(MOVE, containerIt->first));
 							plantJob->tasks.push_back(Task(PUTIN, containerIt->first, containerIt->second));
 							JobManager::Inst()->AddJob(plantJob);
@@ -184,8 +211,9 @@ bool FarmPlot::Full(ItemType type) {
 				//If the stockpile has hit the limit then it's full for this itemtype
 				if (type != 1) {
 					for (std::set<ItemCategory>::iterator cati = Item::Presets[type].categories.begin();
-						cati != Item::Presets[type].categories.end(); ++cati) {
-							if (GetLimit(*cati) > 0 && amount[*cati] >= GetLimit(*cati)) return true;
+						 cati != Item::Presets[type].categories.end(); ++cati)
+					{
+						if (GetLimit(*cati) > 0 && amount[*cati] >= GetLimit(*cati)) return true;
 					}
 				}
 
@@ -193,11 +221,13 @@ bool FarmPlot::Full(ItemType type) {
 				if (containers[p]->empty() && !reserved[p]) return false;
 
 				//Check if a container exists for this ItemCategory that isn't full
-				boost::weak_ptr<Item> item = containers[p]->GetFirstItem();
-				if (item.lock() && item.lock()->IsCategory(Item::StringToItemCategory("Container"))) {
-					boost::shared_ptr<Container> container = boost::static_pointer_cast<Container>(item.lock());
-					if (type != -1 && container->IsCategory(Item::Presets[type].fitsin) && 
-						container->Capacity() >= Item::Presets[type].bulk) return false;
+				std::shared_ptr<Item> item = containers[p]->GetFirstItem();
+				if (item && item->IsCategory(Item::StringToItemCategory("Container")))
+				{
+					std::shared_ptr<Container> container = std::static_pointer_cast<Container>(item);
+					if (type != -1 && container->IsCategory(Item::Presets[type].fitsin) &&
+						container->Capacity() >= Item::Presets[type].bulk)
+						return false;
 				}
 			}
 		}
@@ -208,9 +238,11 @@ bool FarmPlot::Full(ItemType type) {
 Coordinate FarmPlot::FreePosition() {
 	if (containers.size() > 0) {
 		//First attempt to find a random position
-		for (int i = 0; i < std::max(1, (signed int)containers.size()/4); ++i) {
-			std::map<Coordinate, boost::shared_ptr<Container> >::iterator conti = boost::next(containers.begin(), Random::ChooseIndex(containers));
-			if (conti != containers.end() && conti->second->empty() && !reserved[conti->first]) 
+		for (int i = 0; i < std::max(1, (signed int)containers.size()/4); ++i)
+		{
+			std::map<Coordinate, std::shared_ptr<Container> >::iterator conti = boost::next(containers.begin(),
+					Random::ChooseIndex(containers));
+			if (conti != containers.end() && conti->second->empty() && !reserved[conti->first])
 				return conti->first;
 		}
 		//If that fails still iterate through each position because a free position _should_ exist

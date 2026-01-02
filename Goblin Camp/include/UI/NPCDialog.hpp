@@ -15,22 +15,23 @@
  along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <string>
-#include <vector>
-
-#include <boost/function.hpp>
-#include <boost/bind.hpp>
-#include <boost/weak_ptr.hpp>
+#include <memory>
+#include <utility>
 #include <libtcod.hpp>
 
-#include "UIComponents.hpp"
 #include "NPC.hpp"
-#include "Dialog.hpp"
+#include "UI/Dialog.hpp"
+#include "UI/UIContainer.hpp"
 
-class NPCDialog : public UIContainer {
+class NPCDialog : public UIContainer
+{
 public:
 	NPCDialog();
-	static void DrawNPC(std::pair<int, boost::shared_ptr<NPC> >, int, int, int, int, bool, TCODConsole*);
+
+	static void
+	DrawNPC(std::pair<int, std::shared_ptr<NPC> >, int, int, int, int, bool, TCODConsole*);
+
 	static Dialog* npcListDialog;
+
 	static Dialog* NPCListDialog();
 };

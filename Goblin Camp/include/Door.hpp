@@ -18,14 +18,18 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "Construction.hpp"
 #include "data/Serialization.hpp"
 
-class Door : public Construction {
+class Door : public Construction
+{
 	GC_SERIALIZABLE_CLASS
-	
+
 	int closedGraphic;
 public:
-	Door(ConstructionType = 0, Coordinate = Coordinate(0,0));
+	Door(ConstructionType = 0, Coordinate = Coordinate(0, 0));
+
 	virtual void Update();
+
 	bool Open();
+
 	virtual void AcceptVisitor(ConstructionVisitor& visitor);
 };
 

@@ -13,23 +13,24 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
-#include <libtcod.hpp>
 #include <string>
 #include <vector>
-#include <boost/cstdint.hpp>
 #include <boost/tokenizer.hpp>
 #include <boost/foreach.hpp>
-#include <algorithm>
-
 #include <boost/python/detail/wrap_python.hpp>
 #include <boost/python.hpp>
+
 namespace py = boost::python;
 
 #include "scripting/Engine.hpp"
 #include "Logger.hpp"
 #include "Game.hpp"
+
+#include "UI/DevConsole.hpp"
+#include "WindowConfig.hpp"
+
+using namespace Goblin;
 
 // +-------[ DEV CONSOLE ]--------------------------+
 // | output                                       ^ |
@@ -179,32 +180,41 @@ struct DevConsole {
 	}
 };
 
-void ShowDevConsole() {
-	int w = Game::Inst()->ScreenWidth() - 4;
+void ShowDevConsole()
+{
+	int w = WindowConfig::getWidth() - 4;
 	int h = 25;
 	int x = 2;
-	int y = Game::Inst()->ScreenHeight() - h - 2;
-	
+	int y = WindowConfig::getHeight() - h - 2;
+
 	TCOD_key_t key;
 	TCOD_mouse_t mouse;
-	TCODConsole *c = TCODConsole::root;
-	
+	TCODConsole* c = TCODConsole::root;
+
 	bool clicked = false;
 	int scroll = 0;
 	unsigned maxScroll = 0;
-	
+
 	DevConsole console(w - 2);
-	
-	// I tried to use the UI code. Really. I can't wrap my head around it.
-	while (true) {
+
+	// I tried to use the User code. Really. I can't wrap my head around it.
+	while (true)
+	{
 		key = TCODConsole::checkForKeypress(TCOD_KEY_RELEASED);
-		if (key.vk == TCODK_ESCAPE) {
+		if (key.vk == TCODK_ESCAPE)
+		{
 			return;
-		} else if (key.vk == TCODK_ENTER || key.vk == TCODK_KPENTER) {
+		}
+		else if (key.vk == TCODK_ENTER || key.vk == TCODK_KPENTER)
+		{
 			maxScroll = console.Eval();
-		} else if (key.vk == TCODK_BACKSPACE && console.input.size() > 0) {
+		}
+		else if (key.vk == TCODK_BACKSPACE && console.input.size() > 0)
+		{
 			console.input.erase(console.input.end() - 1);
-		} else if (key.c >= ' ' && key.c <= '~') {
+		}
+		else if (key.c >= ' ' && key.c <= '~')
+		{
 			console.input.push_back(key.c);
 		}
 		

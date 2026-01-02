@@ -13,10 +13,8 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
 #include <libtcod.hpp>
-#include <boost/format.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/lexical_cast.hpp>
 #include <boost/foreach.hpp>
@@ -45,21 +43,27 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "scripting/Engine.hpp"
 #include "scripting/Event.hpp"
 #include "Weather.hpp"
-#include "StockManager.hpp"
-#include "JobManager.hpp"
 
-#include "Version.hpp"
+#include "WindowConfig.hpp"
+
+using namespace Goblin;
 
 int MainMenu();
+
 void LoadMenu();
+
 void SaveMenu();
+
 void SettingsMenu();
+
 void KeysMenu();
+
 void ModsMenu();
+
 void TilesetsMenu();
 
-namespace Globals {
-	bool noDumpMode;
+namespace Globals
+{
 }
 
 extern "C" void TCOD_sys_startup(void);
@@ -74,37 +78,44 @@ int GCMain(std::vector<std::string>& args) {
 	Random::Init();
 	Config::Init();
 	Script::Init(args);
-	
+
 	//
 	// Load phase.
 	//
 	TCOD_sys_startup();
 	Data::LoadConfig();
 	Data::LoadFont();
-	
+
+	// Need to initialize the App.
+	Game::Inst();
 	Game::LoadingScreen(&Mods::Load);
-	
-	#ifdef MACOSX
+
+#ifdef MACOSX
 	Data::LoadFont();
-	#endif
-	
+#endif
+
 	//
 	// Parse command line.
 	//
 	LOG("args.size() = " << args.size());
-	
-	bool bootTest = false;
-	Globals::noDumpMode = false;
-	
-	BOOST_FOREACH(std::string arg, args) {
-		if (arg == "-boottest") {
-			bootTest = true;
-		} else if (arg == "-dev") {
-			Game::Inst()->EnableDevMode();
-		} else if (arg == "-nodumps") {
-			Globals::noDumpMode = true;
+
+	// Verify if is needed execute the bootstrap test
+	const bool bootTest = std::invoke([&]
+	{
+		for (const auto& arg: args)
+		{
+			if (arg == "-boottest")
+			{
+				return true;
+			}
+			else if (arg == "-dev")
+			{
+				Game::Inst()->EnableDevMode();
+			}
 		}
-	}
+		// For default to false
+		return false;
+	});
 	
 	if (!bootTest) {
 		exitcode = MainMenu();
@@ -188,13 +199,19 @@ void StartNewGame() {
 			Direction dirs[4] = { WEST, EAST, NORTH, SOUTH };
 			int distance = 200;
 			Coordinate p = candidate.second + Coordinate::DirectionToCoordinate(dirs[i]) * distance;
-			TCODLine::init(p.X(), p.Y(), candidate.second.X(), candidate.second.Y());
-			do {
-				if (Map::Inst()->IsInside(p)) {
-					if (Map::Inst()->GetType(p) == TILEDITCH || Map::Inst()->GetType(p) == TILERIVERBED) {
+			TCODLine::init(p.getX(), p.getY(), candidate.second.getX(), candidate.second.getY());
+			do
+			{
+				if (Map::Inst()->IsInside(p))
+				{
+					if (Map::Inst()->GetType(p) == TILEDITCH ||
+						Map::Inst()->GetType(p) == TILERIVERBED)
+					{
 						if (distance < riverDistance) riverDistance = distance;
 						if (distance < 25) riverDistance = 2000;
-					} else if (Map::Inst()->GetType(p) == TILEROCK) {
+					}
+					else if (Map::Inst()->GetType(p) == TILEROCK)
+					{
 						if (distance < hillDistance) hillDistance = distance;
 					}
 				}
@@ -211,18 +228,22 @@ void StartNewGame() {
 	Coordinate spawnBottomCorner = spawnCenterCandidates.top().second + 20;
 
 	//Clear starting area
-	for (int x = spawnTopCorner.X(); x < spawnBottomCorner.X(); ++x) {
-		for (int y = spawnTopCorner.Y(); y < spawnBottomCorner.Y(); ++y) {
-			Coordinate p(x,y);
-			if (Map::Inst()->GetNatureObject(p) >= 0 && Random::Generate(2) < 2) {
+	for (int x = spawnTopCorner.getX(); x < spawnBottomCorner.getX(); ++x)
+	{
+		for (int y = spawnTopCorner.getY(); y < spawnBottomCorner.getY(); ++y)
+		{
+			Coordinate p(x, y);
+			if (Map::Inst()->GetNatureObject(p) >= 0 && Random::Generate(2) < 2)
+			{
 				game->RemoveNatureObject(game->natureList[Map::Inst()->GetNatureObject(p)]);
 			}
 		}
 	}
 
 	//we use Top+15, Bottom-15 to restrict the spawning zone of goblin&orc to the very center, instead of spilled over the whole camp
-	game->CreateNPCs(15, NPC::StringToNPCType("goblin"), spawnTopCorner+15, spawnBottomCorner-15);
-	game->CreateNPCs(6, NPC::StringToNPCType("orc"), spawnTopCorner+15, spawnBottomCorner-15);
+	game->CreateNPCs(15, NPC::StringToNPCType("goblin"), spawnTopCorner + 15,
+			spawnBottomCorner - 15);
+	game->CreateNPCs(6, NPC::StringToNPCType("orc"), spawnTopCorner + 15, spawnBottomCorner - 15);
 
 	game->CreateItems(30, Item::StringToItemType("Bloodberry seed"), spawnTopCorner, spawnBottomCorner);
 	game->CreateItems(5, Item::StringToItemType("Blueleaf seed"), spawnTopCorner, spawnBottomCorner);
@@ -246,7 +267,7 @@ void StartNewGame() {
 		game->CreateItem(corpseLoc[c], Item::StringToItemType("stone axe"));
 		game->CreateItem(corpseLoc[c], Item::StringToItemType("shovel"));
 		int corpseuid = game->CreateItem(corpseLoc[c], Item::StringToItemType("corpse"));
-		boost::shared_ptr<Item> corpse = game->itemList[corpseuid];
+		std::shared_ptr<Item> corpse = game->itemList[corpseuid];
 		corpse->Name("Corpse(Human woodsman)");
 		corpse->Color(TCODColor::white);
 		for (int i = 0; i < 6; ++i)
@@ -289,15 +310,19 @@ namespace {
 	}
 }
 
-void ConfirmStartNewGame() {
-	boost::function<void(void)> run(boost::bind(&Game::LoadingScreen, &StartNewGame));
-	
-	if (Game::Inst()->Running()) {
+void ConfirmStartNewGame()
+{
+	std::function<void(void)> run(boost::bind(&Game::LoadingScreen, &StartNewGame));
+
+	if (Game::Inst()->Running())
+	{
 		MessageBox::ShowMessageBox(
-			"A game is already running, are you sure you want  to start a new one?",
-			run, "Yes", NULL, "No"
+				"A game is already running, are you sure you want  to start a new one?",
+				run, "Yes", NULL, "No"
 		);
-	} else {
+	}
+	else
+	{
 		run();
 	}
 	
@@ -307,54 +332,60 @@ void ConfirmStartNewGame() {
 
 int MainMenu() {
 	MainMenuEntry entries[] = {
-		{"New Game", 'n', &ActiveAlways,     &ConfirmStartNewGame},
-		{"Continue", 'c', &ActiveIfRunning,  &MainLoop},
-		{"Load",     'l', &ActiveIfHasSaves, &LoadMenu},
-		{"Save",     's', &ActiveIfRunning,  &SaveMenu},
-		{"Settings", 'o', &ActiveAlways,     &SettingsMenu},
-		{"Keys",     'k', &ActiveAlways,     &KeysMenu},
-		{"Mods",     'm', &ActiveAlways,     &ModsMenu},
-		{"Tilesets", 't', &ActiveAlways,     &TilesetsMenu},
-		{"Exit",     'q', &ActiveAlways,     NULL}
+			{ "New Game", 'n', &ActiveAlways,     &ConfirmStartNewGame},
+			{ "Continue", 'c', &ActiveIfRunning,  &MainLoop},
+			{ "Load",     'l', &ActiveIfHasSaves, &LoadMenu},
+			{ "Save",     's', &ActiveIfRunning,  &SaveMenu},
+			{ "Settings", 'o', &ActiveAlways,     &SettingsMenu},
+			{ "Keys",     'k', &ActiveAlways,     &KeysMenu},
+			{ "Mods",     'm', &ActiveAlways,     &ModsMenu },
+			{ "Tilesets", 't', &ActiveAlways,     &TilesetsMenu },
+			{ "Exit",     'q', &ActiveAlways, NULL }
 	};
 
 	const unsigned int entryCount = sizeof(entries) / sizeof(MainMenuEntry);
-	void (*function)() = NULL;
-	
+	void (* function)() = NULL;
+
 	bool exit = false;
 	int width = 20;
-	int edgex = Game::Inst()->ScreenWidth()/2 - width/2;
+	int edgex = WindowConfig::getWidth() / 2 - width / 2;
 	int height = (entryCount * 2) + 2;
-	int edgey = Game::Inst()->ScreenHeight()/2 - height/2;
+	int edgey = WindowConfig::getHeight() / 2 - height / 2;
 	int selected = -1;
 	TCOD_mouse_t mouseStatus;
 	TCOD_key_t key;
 	bool endCredits = false;
 	bool lButtonDown = false;
 
-	while (!exit) {
+	while (!exit)
+	{
 		key = TCODConsole::checkForKeypress(TCOD_KEY_RELEASED);
 
 		TCODConsole::root->setDefaultForeground(TCODColor::white);
 		TCODConsole::root->setDefaultBackground(TCODColor::black);
 		TCODConsole::root->clear();
 
-		TCODConsole::root->printFrame(edgex, edgey, width, height, true, TCOD_BKGND_DEFAULT, "Main Menu");
+		TCODConsole::root->printFrame(edgex, edgey, width, height, true, TCOD_BKGND_DEFAULT,
+				"Main Menu");
 
 		TCODConsole::root->setAlignment(TCOD_CENTER);
 		TCODConsole::root->setBackgroundFlag(TCOD_BKGND_SET);
 
 		TCODConsole::root->setDefaultForeground(TCODColor::celadon);
-		TCODConsole::root->print(edgex+width/2, edgey-3, Globals::gameVersion);
+		TCODConsole::root->print(edgex + width / 2, edgey - 3, "Goblin Camp V2021");
 		TCODConsole::root->setDefaultForeground(TCODColor::white);
 
-		for (unsigned int idx = 0; idx < entryCount; ++idx) {
+		for (unsigned int idx = 0; idx < entryCount; ++idx)
+		{
 			const MainMenuEntry& entry = entries[idx];
 
-			if (selected == (idx * 2)) {
+			if (selected == (idx * 2))
+			{
 				TCODConsole::root->setDefaultForeground(TCODColor::black);
 				TCODConsole::root->setDefaultBackground(TCODColor::white);
-			} else {
+			}
+			else
+			{
 				TCODConsole::root->setDefaultForeground(TCODColor::white);
 				TCODConsole::root->setDefaultBackground(TCODColor::black);
 			}
@@ -409,29 +440,32 @@ int MainMenu() {
 	return 0;
 }
 
-void LoadMenu() {
+void LoadMenu()
+{
 	int width = 59; // 2 for borders, 20 for filename, 2 spacer, 20 for date, 2 spacer, 13 for filesize
-	int edgex = Game::Inst()->ScreenWidth()/2 - width/2;
+	int edgex = WindowConfig::getWidth() / 2 - width / 2;
 	int selected = -1;
 	TCOD_mouse_t mouseStatus;
 
 	std::vector<Data::Save> list;
 	Data::GetSavedGames(list);
-	
+
 	// sort by last modification, newest on top
 	std::sort(list.begin(), list.end(), std::greater<Data::Save>());
 
 	int height = list.size() + 4;
-	int edgey = Game::Inst()->ScreenHeight()/2 - height/2;
+	int edgey = WindowConfig::getHeight() / 2 - height / 2;
 
 	TCODConsole::root->setAlignment(TCOD_LEFT);
 
 	bool lButtonDown = false;
 	TCOD_key_t key;
-	
-	while (true) {
+
+	while (true)
+	{
 		key = TCODConsole::checkForKeypress(TCOD_KEY_RELEASED);
-		if (key.vk == TCODK_ESCAPE) {
+		if (key.vk == TCODK_ESCAPE)
+		{
 			break;
 		}
 		
@@ -491,13 +525,13 @@ void LoadMenu() {
 					TCODConsole::root->clear();
 					
 					TCODConsole::root->print(
-						Game::Inst()->ScreenWidth() / 2, Game::Inst()->ScreenHeight() / 2,
-						"Could not load the game. Refer to the logfile."
+							WindowConfig::getWidth() / 2, WindowConfig::getHeight() / 2,
+							"Could not load the game. Refer to the logfile."
 					);
 					
 					TCODConsole::root->print(
-						Game::Inst()->ScreenWidth() / 2, Game::Inst()->ScreenHeight() / 2 + 1,
-						"Press any key to return to the main menu."
+							WindowConfig::getWidth() / 2, WindowConfig::getHeight() / 2 + 1,
+							"Press any key to return to the main menu."
 					);
 					
 					TCODConsole::root->flush();
@@ -535,15 +569,15 @@ void SaveMenu() {
 				TCODConsole::root->clear();
 				
 				TCODConsole::root->print(
-					Game::Inst()->ScreenWidth() / 2, Game::Inst()->ScreenHeight() / 2,
-					"Could not save the game. Refer to the logfile."
+						WindowConfig::getWidth() / 2, WindowConfig::getHeight() / 2,
+						"Could not save the game. Refer to the logfile."
 				);
 				
 				TCODConsole::root->print(
-					Game::Inst()->ScreenWidth() / 2, Game::Inst()->ScreenHeight() / 2 + 1,
-					"Press any key to return to the main menu."
+						WindowConfig::getWidth() / 2, WindowConfig::getHeight() / 2 + 1,
+						"Press any key to return to the main menu."
 				);
-				
+
 				TCODConsole::root->flush();
 				TCODConsole::waitForKeypress(true);
 				return;
@@ -552,13 +586,14 @@ void SaveMenu() {
 		}
 
 		TCODConsole::root->clear();
-		TCODConsole::root->printFrame(Game::Inst()->ScreenWidth()/2-15,
-			Game::Inst()->ScreenHeight()/2-3, 30, 3, true, TCOD_BKGND_SET, "Save name");
+		TCODConsole::root->printFrame(WindowConfig::getWidth() / 2 - 15,
+				WindowConfig::getHeight() / 2 - 3, 30, 3, true, TCOD_BKGND_SET, "Save name");
 		TCODConsole::root->setDefaultBackground(TCODColor::darkGrey);
-		TCODConsole::root->rect(Game::Inst()->ScreenWidth()/2-14, Game::Inst()->ScreenHeight()/2-2, 28, 1, true);
+		TCODConsole::root->rect(WindowConfig::getWidth() / 2 - 14,
+				WindowConfig::getHeight() / 2 - 2, 28, 1, true);
 		TCODConsole::root->setDefaultBackground(TCODColor::black);
-		TCODConsole::root->print(Game::Inst()->ScreenWidth()/2,
-			Game::Inst()->ScreenHeight()/2-2, "%s", saveName.c_str());
+		TCODConsole::root->print(WindowConfig::getWidth() / 2,
+				WindowConfig::getHeight() / 2 - 2, "%s", saveName.c_str());
 		TCODConsole::root->flush();
 
 	}
@@ -585,26 +620,26 @@ void SettingsMenu() {
 	TCOD_renderer_t renderer = static_cast<TCOD_renderer_t>(Config::GetCVar<int>("renderer"));
 	bool useTileset          = Config::GetCVar<bool>("useTileset");
 	bool fullscreen          = Config::GetCVar<bool>("fullscreen");
-	bool tutorial            = Config::GetCVar<bool>("tutorial");
-	bool translucentUI       = Config::GetCVar<bool>("translucentUI");
-	bool compressSaves       = Config::GetCVar<bool>("compressSaves");
-	bool autosave            = Config::GetCVar<bool>("autosave");
-	bool pauseOnDanger       = Config::GetCVar<bool>("pauseOnDanger");
+	bool tutorial = Config::GetCVar<bool>("tutorial");
+	bool translucentUI = Config::GetCVar<bool>("translucentUI");
+	bool compressSaves = Config::GetCVar<bool>("compressSaves");
+	bool autosave = Config::GetCVar<bool>("autosave");
+	bool pauseOnDanger = Config::GetCVar<bool>("pauseOnDanger");
 
 	TCODConsole::root->setAlignment(TCOD_LEFT);
 
 	const int w = 40;
 	const int h = 29;
-	const int x = Game::Inst()->ScreenWidth()/2 - (w / 2);
-	const int y = Game::Inst()->ScreenHeight()/2 - (h / 2);
+	const int x = WindowConfig::getWidth() / 2 - (w / 2);
+	const int y = WindowConfig::getHeight() / 2 - (h / 2);
 
 	SettingRenderer renderers[] = {
-		{ "GLSL Tileset",	TCOD_RENDERER_GLSL   , true},
-		{ "OpenGL Tileset",	TCOD_RENDERER_OPENGL , true},
-		{ "Tileset",		TCOD_RENDERER_SDL    , true},
-		{ "GLSL",			TCOD_RENDERER_GLSL   , false},
-		{ "OpenGL",			TCOD_RENDERER_OPENGL , false},
-		{ "SDL",			TCOD_RENDERER_SDL    , false}
+			{ "GLSL Tileset",   TCOD_RENDERER_GLSL,   true },
+			{ "OpenGL Tileset", TCOD_RENDERER_OPENGL, true },
+			{ "Tileset",        TCOD_RENDERER_SDL,    true },
+			{ "GLSL",           TCOD_RENDERER_GLSL,   false },
+			{ "OpenGL",         TCOD_RENDERER_OPENGL, false },
+			{ "SDL",            TCOD_RENDERER_SDL,    false }
 	};
 
 	SettingField fields[] = {
@@ -669,11 +704,13 @@ void SettingsMenu() {
 		TCODConsole::root->print(x + 1, currentY, "Tutorial");
 
 		currentY += 2;
-		TCODConsole::root->setDefaultForeground((translucentUI ? TCODColor::green : TCODColor::grey));
-		TCODConsole::root->print(x + 1, currentY, "Translucent UI");
+		TCODConsole::root->setDefaultForeground(
+				(translucentUI ? TCODColor::green : TCODColor::grey));
+		TCODConsole::root->print(x + 1, currentY, "Translucent User");
 
 		currentY += 2;
-		TCODConsole::root->setDefaultForeground((compressSaves ? TCODColor::green : TCODColor::grey));
+		TCODConsole::root->setDefaultForeground(
+				(compressSaves ? TCODColor::green : TCODColor::grey));
 		TCODConsole::root->print(x + 1, currentY, "Compress saves");
 
 		currentY += 2;
@@ -764,21 +801,23 @@ void SettingsMenu() {
 }
 
 // Possible TODO: toggle mods on and off.
-void ModsMenu() {
+void ModsMenu()
+{
 	TCODConsole::root->setAlignment(TCOD_LEFT);
 
 	const int w = 60;
 	const int h = 20;
-	const int x = Game::Inst()->ScreenWidth()/2 - (w / 2);
-	const int y = Game::Inst()->ScreenHeight()/2 - (h / 2);
-	
+	const int x = WindowConfig::getWidth() / 2 - (w / 2);
+	const int y = WindowConfig::getHeight() / 2 - (h / 2);
+
 	const std::list<Mods::Metadata>& modList = Mods::GetLoaded();
 	const int subH = static_cast<int>(modList.size()) * 9;
 	TCODConsole sub(w - 2, std::max(1, subH));
 
 	int currentY = 0;
-	
-	BOOST_FOREACH(Mods::Metadata mod, modList) {
+
+	for (Mods::Metadata mod : modList)
+	{
 		sub.setDefaultBackground(TCODColor::black);
 		
 		sub.setAlignment(TCOD_CENTER);
@@ -851,7 +890,7 @@ void TilesetsMenu() {
 
 	int currentY = 0;
 	
-	BOOST_FOREACH(TileSetMetadata tileset, tilesetsList) {
+	for(TileSetMetadata tileset : tilesetsList) {
 		sub.setDefaultBackground(TCODColor::black);
 		
 		sub.setAlignment(TCOD_LEFT);
@@ -963,26 +1002,28 @@ void KeysMenu() {
 	Config::KeyMap& keyMap = Config::GetKeyMap();
 	std::vector<std::string> labels;
 	labels.reserve(keyMap.size());
-	
+
 	TCODConsole::root->setAlignment(TCOD_LEFT);
-	
+
 	int w = 40;
 	const int h = static_cast<int>(keyMap.size()) + 4;
-	
-	BOOST_FOREACH(Config::KeyMap::value_type pair, keyMap) {
-		w = std::max(w, (int)pair.first.size() + 7); // 2 for borders, 5 for [ X ]
-		labels.push_back(pair.first);
-	}
-	
-	const int x = Game::Inst()->ScreenWidth()/2 - (w / 2);
-	const int y = Game::Inst()->ScreenHeight()/2 - (h / 2);
-	
+
+	BOOST_FOREACH(Config::KeyMap::value_type pair, keyMap)
+				{
+					w = std::max(w, (int)pair.first.size() + 7); // 2 for borders, 5 for [ X ]
+					labels.push_back(pair.first);
+				}
+
+	const int x = WindowConfig::getWidth() / 2 - (w / 2);
+	const int y = WindowConfig::getHeight() / 2 - (h / 2);
+
 	TCOD_mouse_t mouse;
-	TCOD_key_t   key;
-	
+	TCOD_key_t key;
+
 	int focus = 0;
-	
-	while (true) {
+
+	while (true)
+	{
 		key = TCODConsole::checkForKeypress(TCOD_KEY_RELEASED);
 		if (key.vk == TCODK_ESCAPE) return;
 		else if (key.vk == TCODK_ENTER || key.vk == TCODK_KPENTER) break;

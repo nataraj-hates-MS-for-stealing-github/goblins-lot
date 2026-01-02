@@ -27,98 +27,98 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 // precompiled header
 #if defined(BOOST_BUILD_PCH_ENABLED) && !defined(GC_SKIP_PCH)
 
-//we include python stuff first to avoid _C_POSIX_SOURCE redefinition warnings
+//we Include python stuff first to avoid _C_POSIX_SOURCE redefinition warnings
 //see: http://bytes.com/topic/python/answers/30009-warning-_posix_c_source-redefined
 #	if defined(_MSC_VER)
 #		pragma warning(push, 2)
 #	endif
-#	include <boost/python/detail/wrap_python.hpp>
-#	include <boost/python.hpp>
+#	Include <boost/python/detail/wrap_python.hpp>
+#	Include <boost/python.hpp>
 	namespace py = boost::python;
 #	if defined(_MSC_VER)
 #		pragma warning(pop)
 #	endif
 
 // STL
-#	include <vector>
-#	include <deque>
-#	include <map>
-#	include <list>
-#	include <queue>
-#	include <set>
-#	include <string>
-#	include <sstream>
-#	include <fstream>
-#	include <algorithm>
-#	include <functional>
-#	include <numeric>
-#	include <memory>
-#	include <limits>
-#	include <iterator>
-#	include <exception>
-#	include <stdexcept>
+#	Include <vector>
+#	Include <deque>
+#	Include <map>
+#	Include <list>
+#	Include <queue>
+#	Include <set>
+#	Include <string>
+#	Include <sstream>
+#	Include <fstream>
+#	Include <algorithm>
+#	Include <functional>
+#	Include <numeric>
+#	Include <memory>
+#	Include <limits>
+#	Include <iterator>
+#	Include <exception>
+#	Include <stdexcept>
 // CRT
-#	include <ctime>
-#	include <cmath>
-#	include <cstdlib>
-#	include <cstring>
-#	include <cstdarg>
+#	Include <ctime>
+#	Include <cmath>
+#	Include <cstdlib>
+#	Include <cstring>
+#	Include <cstdarg>
 // Boost
 #	if defined(_MSC_VER)
 #		pragma warning(push, 2)
 #	endif
-#		include <boost/python/detail/wrap_python.hpp>
-#		include <boost/python.hpp>
-#		include <boost/thread/thread.hpp>
-#		include <boost/multi_array.hpp>
-#		include <boost/shared_ptr.hpp>
-#		include <boost/weak_ptr.hpp>
-#		include <boost/serialization/serialization.hpp>
-#		include <boost/serialization/split_member.hpp>
-#		include <boost/archive/binary_iarchive.hpp>
-#		include <boost/archive/binary_oarchive.hpp>
+#		Include <boost/python/detail/wrap_python.hpp>
+#		Include <boost/python.hpp>
+#		Include <boost/thread/thread.hpp>
+#		Include <boost/multi_array.hpp>
+#		Include <boost/shared_ptr.hpp>
+#		Include <boost/weak_ptr.hpp>
+#		Include <boost/serialization/serialization.hpp>
+#		Include <boost/serialization/split_member.hpp>
+#		Include <boost/archive/binary_iarchive.hpp>
+#		Include <boost/archive/binary_oarchive.hpp>
 
-#		include <boost/serialization/map.hpp>
-#		include <boost/serialization/list.hpp>
-#		include <boost/serialization/set.hpp>
-#		include <boost/serialization/weak_ptr.hpp>
-#		include <boost/serialization/shared_ptr.hpp>
-#		include <boost/serialization/deque.hpp>
-#		include <boost/serialization/export.hpp>
-#		include <boost/serialization/array.hpp>
-#		include <boost/serialization/vector.hpp>
-#		include <boost/enable_shared_from_this.hpp>
-#		include <boost/format.hpp>
-#		include <boost/algorithm/string.hpp>
-#		include <boost/accumulators/accumulators.hpp>
-#		include <boost/accumulators/statistics/mean.hpp>
-#		include <boost/accumulators/statistics/weighted_mean.hpp>
-#		include <boost/function.hpp>
-#		include <boost/bind.hpp>
-#		include <boost/lambda/lambda.hpp>
-#		include <boost/lambda/bind.hpp>
-#		include <boost/lexical_cast.hpp>
-#		include <boost/date_time/local_time/local_time.hpp>
-#		include <boost/foreach.hpp>
-#		include <boost/assign/list_inserter.hpp>
-#		include <boost/assert.hpp>
-#		include <boost/unordered_map.hpp>
-#		include <boost/cstdint.hpp>
-#		include <boost/numeric/ublas/matrix.hpp>
-#		include <boost/random/mersenne_twister.hpp>
-#		include <boost/random/uniform_int.hpp>
-#		include <boost/random/uniform_01.hpp>
-#		include <boost/random/variate_generator.hpp>
-#		include <boost/filesystem.hpp>
-#		include <boost/math/constants/constants.hpp>
-#		include <boost/tuple/tuple.hpp>
+#		Include <boost/serialization/map.hpp>
+#		Include <boost/serialization/list.hpp>
+#		Include <boost/serialization/set.hpp>
+#		Include <boost/serialization/weak_ptr.hpp>
+#		Include <boost/serialization/shared_ptr.hpp>
+#		Include <boost/serialization/deque.hpp>
+#		Include <boost/serialization/export.hpp>
+#		Include <boost/serialization/array.hpp>
+#		Include <boost/serialization/vector.hpp>
+#		Include <boost/enable_shared_from_this.hpp>
+#		Include <boost/format.hpp>
+#		Include <boost/algorithm/string.hpp>
+#		Include <boost/accumulators/accumulators.hpp>
+#		Include <boost/accumulators/statistics/mean.hpp>
+#		Include <boost/accumulators/statistics/weighted_mean.hpp>
+#		Include <boost/function.hpp>
+#		Include <boost/bind.hpp>
+#		Include <boost/lambda/lambda.hpp>
+#		Include <boost/lambda/bind.hpp>
+#		Include <boost/lexical_cast.hpp>
+#		Include <boost/date_time/local_time/local_time.hpp>
+#		Include <boost/foreach.hpp>
+#		Include <boost/assign/list_inserter.hpp>
+#		Include <boost/assert.hpp>
+#		Include <boost/unordered_map.hpp>
+#		Include <boost/cstdint.hpp>
+#		Include <boost/numeric/ublas/matrix.hpp>
+#		Include <boost/random/mersenne_twister.hpp>
+#		Include <boost/random/uniform_int.hpp>
+#		Include <boost/random/uniform_01.hpp>
+#		Include <boost/random/variate_generator.hpp>
+#		Include <boost/filesystem.hpp>
+#		Include <boost/math/constants/constants.hpp>
+#		Include <boost/tuple/tuple.hpp>
 #	if defined(_MSC_VER)
 #		pragma warning(pop)
 #	endif
 
 // Memory debugging.
 #if defined(WINDOWS) && defined(DEBUG) && defined(CHK_MEMORY_LEAKS)
-#	include <boost/iostreams/detail/optional.hpp> // Include this before DBG_NEW defined
+#	Include <boost/iostreams/detail/optional.hpp> // Include this before DBG_NEW defined
 #	define _CRTDBG_MAP_ALLOC
 #	ifndef DBG_NEW
 #		define DBG_NEW new (_NORMAL_BLOCK , __FILE__ , __LINE__)
@@ -127,10 +127,10 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #endif
 
 // libtcod
-#	include <libtcod.hpp>
+#	Include <libtcod.hpp>
 // SDL
-#	include <SDL.h>
-#	include <SDL_image.h>
+#	Include <SDL.h>
+#	Include <SDL_image.h>
 #endif
 
 // Annotations.
@@ -148,13 +148,13 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 // Deprecation settings.
 #if defined(_MSC_VER)
 #	pragma warning(1: 4996 4995) // Ensure that deprecation warnings will be shown
-#	include <cstdlib>
+#	Include <cstdlib>
 #	pragma deprecated(rand)
 #endif
 
 // Intrinsics.
 #if defined(_MSC_VER)
-#	include <intrin.h>
+#	Include <intrin.h>
 #endif
 
 // Use with care.
