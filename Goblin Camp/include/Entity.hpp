@@ -18,9 +18,9 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include <set>
 #include <string>
 #include <list>
-#include <boost/enable_shared_from_this.hpp>
+#include <memory>
 
-#include "UI/UIComponents.hpp"
+#include "UI/Panel.hpp"
 #include "UI/Tooltip.hpp"
 
 #include "Coordinate.hpp"
@@ -31,14 +31,15 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 class Map;
 
 struct FlightPath {
-	FlightPath(Coordinate);
+	explicit FlightPath(Coordinate);
 	Coordinate coord;
 	int height;
 };
 
-class Entity: public boost::enable_shared_from_this<Entity> {
+class Entity : public std::enable_shared_from_this<Entity>
+{
 	GC_SERIALIZABLE_CLASS
-	
+
 protected:
 	Coordinate pos;
 	int uid;
@@ -65,7 +66,7 @@ public:
 	void Zone(int);
 	int Zone();
 	virtual void Reserve(bool);
-	bool Reserved();
+	bool Reserved() const;
 	std::string Name();
 	void Name(std::string);
 	virtual void CancelJob(int=0);
@@ -75,7 +76,7 @@ public:
 	virtual Panel* GetContextMenu() {return 0;}
 	virtual void GetTooltip(int x, int y, Tooltip *tooltip);
 
-	int GetVelocity();
+	int GetVelocity() const;
 	virtual void SetVelocity(int);
 	Coordinate GetVelocityTarget();
 	virtual int GetHeight() const;

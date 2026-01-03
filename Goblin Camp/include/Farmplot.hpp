@@ -18,12 +18,14 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "Stockpile.hpp"
 #include "data/Serialization.hpp"
 
-class FarmPlot : public Stockpile {
+class FarmPlot : public Stockpile
+{
 	GC_SERIALIZABLE_CLASS
-	
+
 	friend class Game;
-	
-	FarmPlot(ConstructionType=0, int symbol='?', Coordinate=Coordinate(0,0));
+
+	FarmPlot(ConstructionType= 0, int symbol = '?', Coordinate= Coordinate(0, 0));
+
 	bool tilled;
 	std::map<ItemType, bool> allowedSeeds;
 	std::map<Coordinate, int> growth;

@@ -26,9 +26,11 @@ typedef int SpellType;
 
 class SpellListener;
 
-class SpellPreset {
+class SpellPreset
+{
 public:
 	SpellPreset(std::string);
+
 	std::string name;
 	std::list<Attack> attacks;
 	bool immaterial;

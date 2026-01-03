@@ -16,11 +16,13 @@
 #pragma once
 
 #include <string>
+#include <functional>
 
-#include <boost/function.hpp>
-
-class MessageBox {
+class MessageBox
+{
 public:
-	static void ShowMessageBox(std::string text, boost::function<void()> firstAction = NULL, std::string firstButton = "Ok", 
-		boost::function<void()> secondAction = NULL, std::string secondButton = "");
+	static void
+	ShowMessageBox(const std::string& text, const std::function<void()>& firstAction = nullptr,
+			std::string firstButton = "Ok",
+			const std::function<void()>& secondAction = nullptr, std::string secondButton = "");
 };

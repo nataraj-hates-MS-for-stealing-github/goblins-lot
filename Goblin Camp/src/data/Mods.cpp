@@ -13,15 +13,16 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <string>
 #include <boost/assert.hpp>
 #include <libtcod.hpp>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <boost/algorithm/string.hpp>
+#include <utility>
 
-namespace fs = boost::filesystem;
+namespace fs = std::filesystem;
 
 #include "Game.hpp"
 #include "Logger.hpp"
@@ -31,10 +32,10 @@ namespace fs = boost::filesystem;
 #include "Item.hpp"
 #include "NatureObject.hpp"
 #include "NPC.hpp"
-#include "scripting/Engine.hpp"
 #include "Faction.hpp"
 
-namespace Globals {
+namespace Globals
+{
 	/**
 		List of loaded mods. NB: removing an entry from this list does not unload the mod.
 	*/
@@ -42,15 +43,16 @@ namespace Globals {
 	std::list<TilesetModMetadata> availableTilesetMods;
 }
 
-namespace {
+namespace
+{
 	struct ModListener : public ITCODParserListener {
 		Mods::Metadata *ptr;
 		
-		ModListener(Mods::Metadata *ptr) : ptr(ptr) {
-			BOOST_ASSERT(ptr != NULL);
+		explicit ModListener(Mods::Metadata *ptr) : ptr(ptr) {
+			BOOST_ASSERT(ptr != nullptr);
 		}
 		
-		bool parserProperty(TCODParser*, const char *name, TCOD_value_type_t, TCOD_value_t value) {
+		bool parserProperty(TCODParser*, const char *name, TCOD_value_type_t, TCOD_value_t value) override {
 			if (boost::iequals(name, "name")) {
 				ptr->name = value.s;
 			} else if (boost::iequals(name, "author")) {
@@ -64,14 +66,14 @@ namespace {
 			return true;
 		}
 		
-		void error(const char *err) {
+		void error(const char *err) override {
 			LOG_FUNC("ModListener: " << err, "ModListener::error");
 		}
 		
 		// unused
-		bool parserNewStruct(TCODParser*, const TCODParserStruct*, const char*) { return true; }
-		bool parserFlag(TCODParser*, const char*) { return true; }
-		bool parserEndStruct(TCODParser*, const TCODParserStruct*, const char*) { return true; }
+		bool parserNewStruct(TCODParser*, const TCODParserStruct*, const char*) override { return true; }
+		bool parserFlag(TCODParser*, const char*) override { return true; }
+		bool parserEndStruct(TCODParser*, const TCODParserStruct*, const char*) override { return true; }
 	};
 	
 	void LoadNames(std::string fn) {
@@ -118,7 +120,7 @@ namespace {
 		type->addProperty("version",    TCOD_TYPE_STRING, true);
 		type->addProperty("apiVersion", TCOD_TYPE_INT,    false);
 		
-		ModListener *listener = new ModListener(&metadata);
+		auto *listener = new ModListener(&metadata);
 		parser.run(metadataFile.string().c_str(), listener);
 		delete listener;
 	}
@@ -132,20 +134,22 @@ namespace {
 	*/
 	void LoadMod(const fs::path& dir, bool required = false) {
 		std::string mod = dir.filename().string();
-		
+
 		LOG_FUNC("Trying to load mod '" << mod << "' from " << dir.string(), "LoadMod");
-		
+
 		// Removed magic apiVersion in favour of reusing already-hardcoded 'required' code path.
-		Mods::Metadata metadata(mod, mod, "", "1.0", (required ? Script::version : -1));
-		
-		if (fs::exists(dir / "mod.dat")) {
+		Mods::Metadata metadata(mod, mod, "", "1.0", (required ? 0 : -1));
+
+		if (fs::exists(dir / "mod.dat"))
+		{
 			LOG_FUNC("Loading metadata.", "LoadMod");
 			LoadMetadata(metadata, (dir / "mod.dat"));
 		}
-		
-		try {
-			LoadFile("spells",        dir, Spell::LoadPresets, required);
-			LoadFile("items",         dir, Item::LoadPresets, required);
+
+		try
+		{
+			LoadFile("spells", dir, Spell::LoadPresets, required);
+			LoadFile("items", dir, Item::LoadPresets, required);
 			LoadFile("constructions", dir, Construction::LoadPresets, required);
 			LoadFile("wildplants",    dir, NatureObject::LoadPresets, required);
 			LoadFile("names",         dir, LoadNames, required);
@@ -156,15 +160,20 @@ namespace {
 			if (required) Game::Inst()->ErrorScreen();
 		}
 		std::list<TilesetModMetadata> tilesetMods = TileSetLoader::LoadTilesetModMetadata(dir);
-		for (std::list<TilesetModMetadata>::iterator iter = tilesetMods.begin(); iter != tilesetMods.end(); ++iter) {
-			Globals::availableTilesetMods.push_back(*iter);
+		for (TilesetModMetadata& tilesetMod : tilesetMods) {
+			Globals::availableTilesetMods.push_back(tilesetMod);
 		}
 		
-		if (metadata.apiVersion != -1) {
-			if (metadata.apiVersion != Script::version) {
-				LOG_FUNC("WARNING: Ignoring mod scripts because of an incorrect API version.", "LoadMod");
-			} else {
-				Script::LoadScript(mod, dir.string());
+		if (metadata.apiVersion != -1)
+		{
+			if (metadata.apiVersion != 0)
+			{
+				LOG_FUNC("WARNING: Ignoring mod scripts because of an incorrect API version.",
+						"LoadMod");
+			}
+			else
+			{
+//				Script::LoadScript(mod, dir.string());
 			}
 		}
 		
@@ -176,8 +185,9 @@ namespace {
 	Interface to load and query mods.
 */
 namespace Mods {
-	Metadata::Metadata(const std::string& mod, const std::string& name, const std::string& author, const std::string& version, short apiVersion)
-		: mod(mod), name(name), author(author), version(version), apiVersion(apiVersion) {
+	Metadata::Metadata(std::string  mod, std::string name, std::string author, std::string version, short apiVersion)
+		: mod(std::move(mod)), name(std::move(name)), author(std::move(author)),
+		version(std::move(version)), apiVersion(apiVersion) {
 	}
 	
 	/**

@@ -13,25 +13,20 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
+#include <chrono>
 #include <fstream>
-#include <vector>
-#include <string>
 #include <cstdlib>
 #include <cstring>
-#include <algorithm>
-#include <boost/format.hpp>
-#include <libtcod.hpp>
-#include <boost/filesystem.hpp>
-#include <boost/lexical_cast.hpp>
-#include <boost/bind.hpp>
-#include <boost/algorithm/string.hpp>
-#include <boost/python/detail/wrap_python.hpp>
-#include <boost/python.hpp>
+#include <utility>
+#include <filesystem>
 
-namespace py = boost::python;
-namespace fs = boost::filesystem;
+#include <libtcod.hpp>
+#include <boost/format.hpp>
+#include <boost/lexical_cast.hpp>
+#include <boost/algorithm/string.hpp>
+
+namespace fs = std::filesystem;
 
 #include "data/Config.hpp"
 #include "data/Data.hpp"
@@ -39,29 +34,43 @@ namespace fs = boost::filesystem;
 #include "Logger.hpp"
 #include "UI/MessageBox.hpp"
 #include "Game.hpp"
-#include "scripting/Event.hpp"
-#include "scripting/Engine.hpp"
 
-namespace {
+namespace
+{
 	/**
 		Converts an UNIX timestamp to ISO8601 date string (YYYY-MM-DD, HH:MM:SS).
 		
 		\param[in]  timestamp A source UNIX timestamp.
 		\param[out] dest      A string buffer to receive formatted date.
 	*/
-	void FormatTimestamp(const time_t& timestamp, std::string& dest) {
-		char buffer[21] = { "0000-00-00, 00:00:00" }; 
-		
-		size_t size = 0;
-		struct tm *date;
-		
-		date = localtime(&timestamp);
+	void FormatTimestamp(const fs::file_time_type& timestamp, std::string& dest)
+	{
+		char buffer[21] = { "0000-00-00, 00:00:00" };
+
+		size_t size;
+		struct tm* date;
+
+		// The function std::invoke call to function lambda
+		const std::time_t time = std::invoke([&]
+		{
+			// Convert the fs::file_time_type to std::time_t
+			// Reference: https://stackoverflow.com/a/61067330
+			namespace chrono = std::chrono;
+
+			using clock = std::chrono::system_clock;
+
+			return clock::to_time_t(chrono::time_point_cast<clock::duration>(
+					timestamp - fs::file_time_type::clock::now() + clock::now()
+			));
+		});
+
+		date = localtime(&time);
 		size = strftime(buffer, 21, "%Y-%m-%d, %H:%M:%S", date);
 		buffer[size] = '\0';
-		
+
 		dest = buffer;
 	}
-	
+
 	/**
 		Converts a file size in bytes into more human-readable larger units
 		(NB: uses kB/MB/GB as 1024-based units).
@@ -69,14 +78,16 @@ namespace {
 		\param[in]  filesize File size (in bytes).
 		\param[out] dest     A string buffer to receive formatted file size.
 	*/
-	void FormatFileSize(const boost::uintmax_t& filesize, std::string& dest) {
+	void FormatFileSize(const std::uint64_t filesize, std::string& dest)
+	{
 		static const char* sizes[] = { "%10.0f b", "%10.2f kB", "%10.2f MB", "%10.2f GB" };
 		static unsigned maxSize = sizeof(sizes) / sizeof(sizes[0]);
-		
-		long double size = static_cast<long double>(filesize);
-		
+
+		auto size = static_cast<long double>(filesize);
+
 		unsigned idx = 0;
-		while (size > 1024.L && idx < maxSize) {
+		while (size > 1024.L && idx < maxSize)
+		{
 			size /= 1024.L;
 			++idx;
 		}
@@ -112,16 +123,16 @@ namespace {
 	}
 	
 	/**
-		Saves current game to a given file. Emits onGameSaved scripting event.
+		Saves current game to a given file. Emits onGameSaved Scripting event.
 		
 		\param[in]  file   Full path to the save.
 		\param[out] result Boolean indicating success or failure.
 	*/
-	void DoSave(std::string file, bool& result) {
+	void DoSave(const std::string& file, bool& result) {
 		LOG_FUNC("Saving game to " << file, "DoSave");
 		
 		if ((result = Game::Inst()->SaveGame(file))) {
-			Script::Event::GameSaved(file);
+//			Script::Event::GameSaved(file);
 		}
 	}
 	
@@ -187,29 +198,33 @@ namespace {
 	}
 }
 
-namespace Data {
-	Save::Save(const std::string& filename, boost::uintmax_t size, time_t timestamp) : filename(filename), timestamp(timestamp) {
+namespace Data
+{
+	Save::Save(std::string  filename, boost::uintmax_t size, fs::file_time_type timestamp) : filename(std::move(filename)),
+																								   timestamp(timestamp)
+	{
 		FormatFileSize(size, this->size);
 		FormatTimestamp(timestamp, this->date);
 	}
-	
+
 	/**
 		Retrieves a list of saved games.
 		
 		\param[out] list Storage for the list.
 	*/
-	void GetSavedGames(std::vector<Save>& list) {
+	void GetSavedGames(std::vector<Save>& list)
+	{
 		for (fs::directory_iterator it(Paths::Get(Paths::Saves)), end; it != end; ++it) {
 			fs::path save = it->path();
 			if (!boost::iequals(save.extension().string(), ".sav")) continue;
 			
 			save.replace_extension();
 			
-			list.push_back(Save(
+			list.emplace_back(
 				save.filename().string(),
 				fs::file_size(it->path()),
 				fs::last_write_time(it->path())
-			));
+			);
 		}
 	}
 	
@@ -235,7 +250,7 @@ namespace Data {
 		LOG("Loading game from " << file);
 		
 		if (!Game::Inst()->LoadGame(file)) return false;
-		Script::Event::GameLoaded(file);
+//		Script::Event::GameLoaded(file);
 		
 		return true;
 	}
@@ -253,7 +268,7 @@ namespace Data {
 	bool SaveGame(const std::string& save, bool confirm) {
 		std::string file = SanitizeFilename(save);
 		
-		if (file.size() == 0) {
+		if (file.empty()) {
 			file = "_";
 		}
 		
@@ -265,8 +280,8 @@ namespace Data {
 			DoSave(file, result);
 		} else {
 			MessageBox::ShowMessageBox(
-				"Save game exists, overwrite?", boost::bind(DoSave, file, boost::ref(result)), "Yes",
-				NULL, "No");
+				"Save game exists, overwrite?", [file, &result] { return DoSave(file, result); }, "Yes",
+				nullptr, "No");
 		}
 		
 		return result;
@@ -275,21 +290,22 @@ namespace Data {
 	/**
 		Executes the user's configuration file.
 	*/
-	void LoadConfig() {
+	void LoadConfig()
+	{
 		LOG("Loading user config.");
 		const fs::path& config = Paths::Get(Paths::Config);
 		CreateDefault(config, "## Goblin Camp default empty configuration file");
-		
-		py::object globals = py::import("_gcampconfig").attr("__dict__");
-		py::object locals  = py::import("__gcuserconfig__").attr("__dict__");
-		try {
-			py::exec_file(config.string().c_str(), globals, locals);
-		} catch (const py::error_already_set&) {
-			LOG("Cannot load user config.");
-			Script::LogException();
-			return;
-		}
-		
+
+//		py::object globals = py::import("_gcampconfig").attr("__dict__");
+//		py::object locals  = py::import("__gcuserconfig__").attr("__dict__");
+//		try {
+//			py::exec_file(config.string().c_str(), globals, locals);
+//		} catch (const py::error_already_set&) {
+//			LOG("Cannot load user config.");
+//			Script::LogException();
+//			return;
+//		}
+
 		atexit(SaveConfig);
 	}
 	

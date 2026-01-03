@@ -13,13 +13,15 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <list>
 #include <string>
-#include <boost/shared_ptr.hpp>
+#include <memory>
+
 #include <boost/python/detail/wrap_python.hpp>
 #include <boost/python.hpp>
+
 namespace py = boost::python;
 
 #include "NPC.hpp"
@@ -31,45 +33,56 @@ namespace py = boost::python;
 #include "scripting/_gcampapi/PyItem.hpp"
 #include "scripting/_gcampapi/PyConstruction.hpp"
 
-namespace Script { namespace Event {
-	void GameStart() {
-		Script::InvokeListeners("onGameStart");
-	}
-	
-	void GameEnd() {
-		Script::InvokeListeners("onGameEnd");
-	}
-	
-	void GameSaved(const std::string& filename) {
-		Script::InvokeListeners("onGameSaved", "(s)", filename.c_str());
-	}
-	
-	void GameLoaded(const std::string& filename) {
-		Script::InvokeListeners("onGameLoaded", "(s)", filename.c_str());
-	}
-	
-	void BuildingCreated(boost::weak_ptr<Construction> cons, int x, int y) {
-		Script::API::PyConstruction pyconstruction(cons);
-		py::object obj(boost::ref(pyconstruction));
-		Script::InvokeListeners("onBuildingCreated", "(Oii)", obj.ptr(), x, y);
-	}
-	
-	void BuildingDestroyed(boost::weak_ptr<Construction> cons, int x, int y) {
-		Script::API::PyConstruction pyconstruction(cons);
-		py::object obj(boost::ref(pyconstruction));
-		Script::InvokeListeners("onBuildingDestroyed", "(Oii)", obj.ptr(), x, y);
-	}
-	
-	void ItemCreated(boost::weak_ptr<Item> item, int x, int y) {
-		Script::API::PyItem pyitem(item);
-		
-		py::object obj(boost::ref(pyitem));
-		Script::InvokeListeners("onItemCreated", "(Oii)", obj.ptr(), x, y);
-	}
-	
-	void TierChanged(int tier, const std::string& campName) {
-		Script::InvokeListeners("onTierChanged", "(is)", tier, campName.c_str());
-	}
+namespace Script
+{
+	namespace Event
+	{
+		void GameStart()
+		{
+			Script::InvokeListeners("onGameStart");
+		}
+
+		void GameEnd()
+		{
+			Script::InvokeListeners("onGameEnd");
+		}
+
+		void GameSaved(const std::string& filename)
+		{
+			Script::InvokeListeners("onGameSaved", "(s)", filename.c_str());
+		}
+
+		void GameLoaded(const std::string& filename)
+		{
+			Script::InvokeListeners("onGameLoaded", "(s)", filename.c_str());
+		}
+
+		void BuildingCreated(std::weak_ptr<Construction> cons, int x, int y)
+		{
+			Script::API::PyConstruction pyconstruction(cons);
+			py::object obj(boost::ref(pyconstruction));
+			Script::InvokeListeners("onBuildingCreated", "(Oii)", obj.ptr(), x, y);
+		}
+
+		void BuildingDestroyed(std::weak_ptr<Construction> cons, int x, int y)
+		{
+			Script::API::PyConstruction pyconstruction(cons);
+			py::object obj(boost::ref(pyconstruction));
+			Script::InvokeListeners("onBuildingDestroyed", "(Oii)", obj.ptr(), x, y);
+		}
+
+		void ItemCreated(std::shared_ptr<Item> item, int x, int y)
+		{
+			Script::API::PyItem pyitem(item);
+
+			py::object obj(boost::ref(pyitem));
+			Script::InvokeListeners("onItemCreated", "(Oii)", obj.ptr(), x, y);
+		}
+
+		void TierChanged(int tier, const std::string& campName)
+		{
+			Script::InvokeListeners("onTierChanged", "(is)", tier, campName.c_str());
+		}
 	
 	/*void ItemDestroyed(Item*, int, int) {
 	

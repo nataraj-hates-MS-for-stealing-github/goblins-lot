@@ -13,19 +13,19 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <windows.h>
 #include <shellapi.h>
 #include <shlobj.h>
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <string>
 #include <vector>
 #include <cstring>
 #include <cstdlib>
 
-namespace fs = boost::filesystem;
+namespace fs = std::filesystem;
 
 void GCCommandLine(std::vector<std::string>&);
 

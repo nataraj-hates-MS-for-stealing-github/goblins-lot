@@ -13,8 +13,9 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
+
+#include <memory>
 #include <boost/unordered_set.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/serialization/list.hpp>
@@ -37,27 +38,30 @@ static const int HARDCODED_WIDTH = 500;
 static const int HARDCODED_HEIGHT = 500;
 
 Map::Map() :
-overlayFlags(0), markerids(0) {
+		overlayFlags(0), markerids(0)
+{
 	tileMap.resize(boost::extents[HARDCODED_WIDTH][HARDCODED_HEIGHT]);
 	cachedTileMap.resize(boost::extents[HARDCODED_WIDTH][HARDCODED_HEIGHT]);
-	heightMap = new TCODHeightMap(HARDCODED_WIDTH,HARDCODED_HEIGHT);
+	heightMap = new TCODHeightMap(HARDCODED_WIDTH, HARDCODED_HEIGHT);
 	extent = Coordinate(HARDCODED_WIDTH, HARDCODED_HEIGHT);
-	for (int i = 0; i < HARDCODED_WIDTH; ++i) {
-		for (int e = 0; e < HARDCODED_HEIGHT; ++e) {
+	for (int i = 0; i < HARDCODED_WIDTH; ++i)
+	{
+		for (int e = 0; e < HARDCODED_HEIGHT; ++e)
+		{
 			tileMap[i][e].ResetType(TILEGRASS);
 			cachedTileMap[i][e].x = i;
 			cachedTileMap[i][e].y = e;
 		}
 	}
 	waterlevel = -0.8f;
-	weather = boost::shared_ptr<Weather>(new Weather(this));
+	weather = std::make_shared<Weather>(this);
 }
 
 Map::~Map() {
 	delete heightMap;
 }
 
-Map* Map::instance = 0;
+Map* Map::instance = nullptr;
 
 Map* Map::Inst() {
 	if (!instance) instance = new Map();
@@ -65,8 +69,8 @@ Map* Map::Inst() {
 }
 
 Coordinate Map::Extent() { return extent; }
-int Map::Width() { return extent.X(); }
-int Map::Height() { return extent.Y(); }
+int Map::Width() { return extent.getX(); }
+int Map::Height() { return extent.getY(); }
 
 bool Map::IsInside(const Coordinate& p) const
 {
@@ -94,9 +98,12 @@ bool Map::IsWalkable(const Coordinate& p, void* ptr) const {
 	if (static_cast<NPC*>(ptr)->HasEffect(FLYING)) return true;
 	if (!static_cast<NPC*>(ptr)->HasHands()) {
 		int constructionId = GetConstruction(p);
-		if (constructionId >= 0) {
-			if (boost::shared_ptr<Construction> cons = Game::Inst()->GetConstruction(constructionId).lock()) {
-				if (cons->HasTag(DOOR) && !boost::static_pointer_cast<Door>(cons)->Open()) {
+		if (constructionId >= 0)
+		{
+			if (std::shared_ptr<Construction> cons = Game::Inst()->GetConstruction(constructionId).lock())
+			{
+				if (cons->HasTag(DOOR) && !std::static_pointer_cast<Door>(cons)->Open())
+				{
 					return false;
 				}
 			}
@@ -160,12 +167,16 @@ int Map::GetConstruction(const Coordinate& p) const {
 	return -1;
 }
 
-boost::weak_ptr<WaterNode> Map::GetWater(const Coordinate& p) { 
+std::weak_ptr<WaterNode> Map::GetWater(const Coordinate& p)
+{
 	if (Map::IsInside(p)) return tile(p).GetWater();
-	return boost::weak_ptr<WaterNode>();
+	return std::weak_ptr<WaterNode>();
 }
-void Map::SetWater(const Coordinate& p, boost::shared_ptr<WaterNode> value) { 
-	if (Map::IsInside(p)) {
+
+void Map::SetWater(const Coordinate& p, std::shared_ptr<WaterNode> value)
+{
+	if (Map::IsInside(p))
+	{
 		tile(p).SetWater(value);
 		changedTiles.insert(p);
 	}
@@ -227,31 +238,42 @@ int Map::GetNatureObject(const Coordinate& p) const {
 	return -1;
 }
 
-boost::weak_ptr<FilthNode> Map::GetFilth(const Coordinate& p) { 
-	if (Map::IsInside(p)) return tile(p).GetFilth(); 
-	return boost::weak_ptr<FilthNode>();
+std::weak_ptr<FilthNode> Map::GetFilth(const Coordinate& p)
+{
+	if (Map::IsInside(p)) return tile(p).GetFilth();
+	return std::weak_ptr<FilthNode>();
 }
-void Map::SetFilth(const Coordinate& p, boost::shared_ptr<FilthNode> value) { 
-	if (Map::IsInside(p)) {
+
+void Map::SetFilth(const Coordinate& p, std::shared_ptr<FilthNode> value)
+{
+	if (Map::IsInside(p))
+	{
 		tile(p).SetFilth(value);
 		changedTiles.insert(p);
 	}
 }
 
-boost::weak_ptr<BloodNode> Map::GetBlood(const Coordinate& p) { 
-	if (Map::IsInside(p)) return tile(p).GetBlood(); 
-	return boost::weak_ptr<BloodNode>();
-}
-void Map::SetBlood(const Coordinate& p, boost::shared_ptr<BloodNode> value) { 
-	if (Map::IsInside(p)) tile(p).SetBlood(value); 
+std::weak_ptr<BloodNode> Map::GetBlood(const Coordinate& p)
+{
+	if (Map::IsInside(p)) return tile(p).GetBlood();
+	return std::weak_ptr<BloodNode>();
 }
 
-boost::weak_ptr<FireNode> Map::GetFire(const Coordinate& p) { 
-	if (Map::IsInside(p)) return tile(p).GetFire(); 
-	return boost::weak_ptr<FireNode>();
+void Map::SetBlood(const Coordinate& p, std::shared_ptr<BloodNode> value)
+{
+	if (Map::IsInside(p)) tile(p).SetBlood(value);
 }
-void Map::SetFire(const Coordinate& p, boost::shared_ptr<FireNode> value) { 
-	if (Map::IsInside(p)) {
+
+std::weak_ptr<FireNode> Map::GetFire(const Coordinate& p)
+{
+	if (Map::IsInside(p)) return tile(p).GetFire();
+	return std::weak_ptr<FireNode>();
+}
+
+void Map::SetFire(const Coordinate& p, std::shared_ptr<FireNode> value)
+{
+	if (Map::IsInside(p))
+	{
 		tile(p).SetFire(value);
 		changedTiles.insert(p);
 	}
@@ -266,7 +288,7 @@ void Map::SetBlocksLight(const Coordinate& p, bool val) {
 }
 
 bool Map::LineOfSight(const Coordinate& a, const Coordinate& b) {
-	TCODLine::init(a.X(), a.Y(), b.X(), b.Y());
+	TCODLine::init(a.getX(), a.getY(), b.getX(), b.getY());
 	Coordinate p = a;
 	do {
 		if (BlocksLight(p)) return false;
@@ -276,26 +298,29 @@ bool Map::LineOfSight(const Coordinate& a, const Coordinate& b) {
 
 void Map::Reset() {
 	delete instance;
-	instance = 0;
+	instance = nullptr;
 }
 
 void Map::Mark(const Coordinate& p) { tile(p).Mark(); }
 void Map::Unmark(const Coordinate& p) { tile(p).Unmark(); }
 
-int Map::GetMoveModifier(const Coordinate& p) {
+int Map::GetMoveModifier(const Coordinate& p)
+{
 	int modifier = 0;
 
-	boost::shared_ptr<Construction> construction;
+	std::shared_ptr<Construction> construction;
 	if (tile(p).construction >= 0) construction = Game::Inst()->GetConstruction(tile(p).construction).lock();
 	bool bridge = false;
 	if (construction) bridge = (construction->Built() && construction->HasTag(BRIDGE));
 
 	if (tile(p).GetType() == TILEBOG && !bridge) modifier += 10;
 	else if (tile(p).GetType() == TILEDITCH && !bridge) modifier += 4;
-	else if (tile(p).GetType() == TILEMUD && !bridge) { //Mud adds 6 if there's no bridge
+	else if (tile(p).GetType() == TILEMUD && !bridge)
+	{ //Mud adds 6 if there's no bridge
 		modifier += 6;
 	}
-	if (boost::shared_ptr<WaterNode> water = tile(p).GetWater().lock()) { //Water adds 'depth' without a bridge
+	if (std::shared_ptr<WaterNode> water = tile(p).GetWater().lock())
+	{ //Water adds 'depth' without a bridge
 		if (!bridge) modifier += water->Depth();
 	}
 
@@ -349,8 +374,8 @@ void Map::Naturify(const Coordinate& p) {
 			int natureObjects = 0;
 			Coordinate begin = Map::Shrink(p - 2);
 			Coordinate end  = Map::Shrink(p + 2);
-			for (int ix = begin.X(); ix <= end.X(); ++ix) {
-				for (int iy = begin.Y(); iy <= end.Y(); ++iy) {
+			for (int ix = begin.getX(); ix <= end.getX(); ++ix) {
+				for (int iy = begin.getY(); iy <= end.getY(); ++iy) {
 					if (tileMap[ix][iy].natureObject >= 0) ++natureObjects;
 				}
 			}
@@ -375,14 +400,14 @@ void Map::SetTerritory(const Coordinate& p, bool value) {
 }
 
 void Map::SetTerritoryRectangle(const Coordinate& a, const Coordinate& b, bool value) {
-	for (int x = a.X(); x <= b.X(); ++x) {
-		for (int y = a.Y(); y <= b.Y(); ++y) {
+	for (int x = a.getX(); x <= b.getX(); ++x) {
+		for (int y = a.getY(); y <= b.getY(); ++y) {
 			SetTerritory(Coordinate(x,y), value);
 		}
 	}
 }
 
-int Map::GetOverlayFlags() { return overlayFlags; }
+int Map::GetOverlayFlags() const { return overlayFlags; }
 
 void Map::AddOverlay(int flags) { overlayFlags |= flags; }
 void Map::RemoveOverlay(int flags) { overlayFlags = overlayFlags & ~flags; }
@@ -397,8 +422,8 @@ void Map::FindEquivalentMoveTarget(const Coordinate& current, Coordinate& move, 
 	Coordinate high = Map::Shrink(Coordinate::max(Coordinate::max(current, move), next) + 1);
 
 	//Find a suitable target
-	for (int x = low.X(); x <= high.X(); ++x) {
-		for (int y = low.Y(); y <= high.Y(); ++y) {
+	for (int x = low.getX(); x <= high.getX(); ++x) {
+		for (int y = low.getY(); y <= high.getY(); ++y) {
 			Coordinate p(x, y);
 			if (p != move) {
 				if (IsWalkable(p, npc) && tile(p).npcList.size() == 0 && !IsUnbridgedWater(p) &&
@@ -414,17 +439,20 @@ void Map::FindEquivalentMoveTarget(const Coordinate& current, Coordinate& move, 
 }
 
 bool Map::IsUnbridgedWater(const Coordinate& p) {
-	if (Map::IsInside(p)) {
-		if (boost::shared_ptr<WaterNode> water = tile(p).water) {
-			boost::shared_ptr<Construction> construction = Game::Inst()->GetConstruction(tile(p).construction).lock();
-			if (water->Depth() > 0 && (!construction || !construction->Built() || !construction->HasTag(BRIDGE))) return true;
+	if (Map::IsInside(p))
+	{
+		if (std::shared_ptr<WaterNode> water = tile(p).water)
+		{
+			std::shared_ptr<Construction> construction = Game::Inst()->GetConstruction(tile(p).construction).lock();
+			if (water->Depth() > 0 && (!construction || !construction->Built() || !construction->HasTag(BRIDGE)))
+				return true;
 		}
 	}
 	return false;
 }
 
 unsigned int Map::AddMarker(MapMarker marker) {
-	mapMarkers.push_back(std::pair<unsigned int, MapMarker>(markerids, marker));
+	mapMarkers.emplace_back(markerids, marker);
 	++markerids;
 	return markerids - 1;
 }
@@ -566,12 +594,12 @@ void Map::CalculateFlow(int px[4], int py[4]) {
 		int resultB = Random::Generate(favorB ? 3 : 1);
 		if (resultA == resultB) Random::GenerateBool() ? resultA += 1 : resultB += 1;
 		if (resultA > resultB)
-			tileMap[current.X()][current.Y()].flow = flowDirectionA;
+			tileMap[current.getX()][current.getY()].flow = flowDirectionA;
 		else
-			tileMap[current.X()][current.Y()].flow = flowDirectionB;
+			tileMap[current.getX()][current.getY()].flow = flowDirectionB;
 
-		for (int y = current.Y()-1; y <= current.Y()+1; ++y) {
-			for (int x = current.X()-1; x <= current.X()+1; ++x) {
+		for (int y = current.getY()-1; y <= current.getY()+1; ++y) {
+			for (int x = current.getX()-1; x <= current.getX()+1; ++x) {
 				Coordinate pos(x,y);
 				if (IsInside(pos)) {
 					if (touched.find(pos) == touched.end() && tile(pos).water) {
@@ -618,65 +646,75 @@ void Map::CalculateFlow(int px[4], int py[4]) {
 	   map creation -- one minute or more -- while it is O(1) on
 	   water arrays.
 	 */
-	std::vector<boost::weak_ptr<WaterNode> > waterArray(Game::Inst()->waterList.begin(), Game::Inst()->waterList.end());
+	std::vector<std::weak_ptr<WaterNode> > waterArray(Game::Inst()->waterList.begin(), Game::Inst()->waterList.end());
 
-	for (int y = 0; y < Height(); ++y) {
-		for (int x = 0; x < Width(); ++x) {
-			Coordinate pos(x,y);
-			if (tile(pos).flow == NODIRECTION) {
-				Coordinate lowest(x,y);
-				for (int iy = y-1; iy <= y+1; ++iy) {
-					for (int ix = x-1; ix <= x+1; ++ix) {
-						Coordinate candidate(ix,iy);
-						if (IsInside(candidate)) {
-							if (heightMap->getValue(ix, iy) < heightMap->getValue(lowest.X(), lowest.Y())) {
+	for (int y = 0; y < Height(); ++y)
+	{
+		for (int x = 0; x < Width(); ++x)
+		{
+			Coordinate pos(x, y);
+			if (tile(pos).flow == NODIRECTION)
+			{
+				Coordinate lowest(x, y);
+				for (int iy = y - 1; iy <= y + 1; ++iy)
+				{
+					for (int ix = x - 1; ix <= x + 1; ++ix)
+					{
+						Coordinate candidate(ix, iy);
+						if (IsInside(candidate))
+						{
+							if (heightMap->getValue(ix, iy) < heightMap->getValue(lowest.X(), lowest.getY())) {
 								lowest = candidate;
 							}
 						}
 					}
 				}
 
-				if (lowest.X() < x) {
-					if (lowest.Y() < y)
+				if (lowest.getX() < x) {
+					if (lowest.getY() < y)
 						tile(pos).flow = NORTHWEST;
-					else if (lowest.Y() == y)
+					else if (lowest.getY() == y)
 						tile(pos).flow = WEST;
 					else 
 						tile(pos).flow = SOUTHWEST;
-				} else if (lowest.X() == x) {
-					if (lowest.Y() < y)
+				} else if (lowest.getX() == x) {
+					if (lowest.getY() < y)
 						tile(pos).flow = NORTH;
-					else if (lowest.Y() > y)
+					else if (lowest.getY() > y)
 						tile(pos).flow = SOUTH;
 				} else {
-					if (lowest.Y() < y)
+					if (lowest.getY() < y)
 						tile(pos).flow = NORTHEAST;
-					else if (lowest.Y() == y)
+					else if (lowest.getY() == y)
 						tile(pos).flow = EAST;
 					else
 						tile(pos).flow = SOUTHEAST;
 				}
 
-				if (tile(pos).flow == NODIRECTION && !waterArray.empty()) {
+				if (tile(pos).flow == NODIRECTION && !waterArray.empty())
+				{
 					// No slope here, so approximate towards river
-					boost::weak_ptr<WaterNode> randomWater = Random::ChooseElement(waterArray);
+					std::weak_ptr<WaterNode> randomWater = Random::ChooseElement(waterArray);
 					Coordinate coord = randomWater.lock()->Position();
-					if (coord.X() < x) {
-						if (coord.Y() < y)
+					if (coord.getX() < x)
+					{
+						if (coord.getY() < y)
 							tile(pos).flow = NORTHWEST;
-						else if (coord.Y() == y)
+						else if (coord.getY() == y)
 							tile(pos).flow = WEST;
-						else 
+						else
 							tile(pos).flow = SOUTHWEST;
-					} else if (coord.X() == x) {
-						if (coord.Y() < y)
+					}
+					else if (coord.getX() == x)
+					{
+						if (coord.getY() < y)
 							tile(pos).flow = NORTH;
-						else if (coord.Y() > y)
+						else if (coord.getY() > y)
 							tile(pos).flow = SOUTH;
 					} else {
-						if (coord.Y() < y)
+						if (coord.getY() < y)
 							tile(pos).flow = NORTHEAST;
-						else if (coord.Y() == y)
+						else if (coord.getY() == y)
 							tile(pos).flow = EAST;
 						else
 							tile(pos).flow = SOUTHEAST;
@@ -718,8 +756,8 @@ void Map::Update() {
 //Finds a tile close to 'center' that will give an advantage to a creature with a ranged weapon
 Coordinate Map::FindRangedAdvantage(const Coordinate& center) {
 	std::vector<Coordinate> potentialPositions;
-	for (int x = center.X() - 5; x <= center.X() + 5; ++x) {
-		for (int y = center.Y() - 5; y <= center.Y() + 5; ++y) {
+	for (int x = center.getX() - 5; x <= center.getX() + 5; ++x) {
+		for (int y = center.getY() - 5; y <= center.getY() + 5; ++y) {
 			Coordinate p(x,y);
 			if (Map::IsInside(p)
 				&& tile(p).construction >= 0
@@ -766,8 +804,8 @@ void Map::save(OutputArchive& ar, const unsigned int version) const {
 			ar & tileMap[x][y];
 		}
 	}
-	const int width = extent.X();
-	const int height = extent.Y();
+	const int width = extent.getX();
+	const int height = extent.getY();
 	ar & width;
 	ar & height;
 	ar & mapMarkers;

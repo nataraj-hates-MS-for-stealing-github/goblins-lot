@@ -13,7 +13,7 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <boost/serialization/vector.hpp>
 #include <boost/serialization/set.hpp>
@@ -27,34 +27,39 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "Stockpile.hpp"
 
 Container::Container(
-	Coordinate pos, ItemType type, int capValue, int faction, std::vector<boost::weak_ptr<Item> > components,
-	std::vector<ContainerListener*> nlisteners
+		Coordinate pos, ItemType type, int capValue, int faction,
+		std::vector<std::shared_ptr<Item> > components,
+		std::vector<ContainerListener*> nlisteners
 ) :
-	Item(pos, type, faction, components),
-	capacity(capValue),
-	reservedSpace(0),
-	listeners(nlisteners),
-	water(0),
+		Item(pos, type, faction, components),
+		capacity(capValue),
+		reservedSpace(0),
+		listeners(nlisteners),
+		water(0),
 	filth(0)
 {
 }
 
 Container::~Container() {
-	while (!items.empty()) {
-		boost::weak_ptr<Item> item = GetFirstItem();
+	while (!items.empty())
+	{
+		std::shared_ptr<Item> item = GetFirstItem();
 		RemoveItem(item);
-		if (item.lock()) item.lock()->PutInContainer();
+		if (item) item->PutInContainer();
 	}
 }
 
-bool Container::AddItem(boost::weak_ptr<Item> witem) {
-	boost::shared_ptr<Item> item = witem.lock();
-	if (item && capacity >= std::max(item->GetBulk(), 1)) {
-		item->PutInContainer(boost::static_pointer_cast<Item>(shared_from_this()));
+bool Container::AddItem(std::shared_ptr<Item> witem)
+{
+	std::shared_ptr<Item> item = witem;
+	if (item && capacity >= std::max(item->GetBulk(), 1))
+	{
+		item->PutInContainer(std::static_pointer_cast<Item>(shared_from_this()));
 		items.insert(item);
 		capacity -= std::max(item->GetBulk(), 1); //<- so that bulk=0 items take space
-		for(std::vector<ContainerListener*>::iterator it = listeners.begin(); it != listeners.end(); it++) {
-			(*it)->ItemAdded(item);
+		for (ContainerListener* & listener : listeners)
+		{
+			listener->ItemAdded(item);
 		}
 		if (item->Type() == Item::StringToItemType("water")) ++water;
 		return true;
@@ -62,47 +67,77 @@ bool Container::AddItem(boost::weak_ptr<Item> witem) {
 	return false;
 }
 
-void Container::RemoveItem(boost::weak_ptr<Item> item) {
-	if (items.find(item) != items.end()) {
+void Container::RemoveItem(std::shared_ptr<Item> item)
+{
+	if (items.find(item) != items.end())
+	{
 		items.erase(item);
-		if (item.lock()) {
-			capacity += std::max(item.lock()->GetBulk(), 1);
-			if (item.lock()->Type() == Item::StringToItemType("water")) --water;
+		if (item)
+		{
+			capacity += std::max(item->GetBulk(), 1);
+			if (item->Type() == Item::StringToItemType("water")) --water;
 		}
-		for(std::vector<ContainerListener*>::iterator it = listeners.begin(); it != listeners.end(); it++) {
-			(*it)->ItemRemoved(item);
+		for (ContainerListener* & listener : listeners)
+		{
+			listener->ItemRemoved(item);
 		}
 	}
 }
 
-boost::weak_ptr<Item> Container::GetItem(boost::weak_ptr<Item> item) {
+std::shared_ptr<Item> Container::GetItem(std::shared_ptr<Item> item)
+{
 	return *items.find(item);
 }
 
-std::set<boost::weak_ptr<Item> >* Container::GetItems() { return &items; }
-
-bool Container::empty() { return items.empty(); }
-int Container::size() { return items.size(); }
-
-int Container::Capacity() { return capacity-reservedSpace; }
-
-boost::weak_ptr<Item> Container::GetFirstItem() { 
-	if (items.empty()) return boost::weak_ptr<Item>();
-	return *items.begin(); 
+std::set<std::shared_ptr<Item> >* Container::GetItems()
+{
+	return &items;
 }
 
-std::set<boost::weak_ptr<Item> >::iterator Container::begin() { return items.begin(); }
-std::set<boost::weak_ptr<Item> >::iterator Container::end() { return items.end(); }
-bool Container::Full() {
-	return (capacity-reservedSpace <= 0);
+bool Container::empty()
+{
+	return items.empty();
 }
 
-void Container::ReserveSpace(bool res, int bulk) {
+int Container::size()
+{
+	return items.size();
+}
+
+int Container::Capacity() const
+{
+	return capacity - reservedSpace;
+}
+
+std::shared_ptr<Item> Container::GetFirstItem()
+{
+	if (items.empty()) return std::shared_ptr<Item>();
+	return *items.begin();
+}
+
+std::set<std::shared_ptr<Item> >::iterator Container::begin()
+{
+	return items.begin();
+}
+
+std::set<std::shared_ptr<Item> >::iterator Container::end()
+{
+	return items.end();
+}
+
+bool Container::Full() const
+{
+	return (capacity - reservedSpace <= 0);
+}
+
+void Container::ReserveSpace(bool res, int bulk)
+{
 	if (res) reservedSpace += std::max(1, bulk);
-	else reservedSpace -= std::max(1,bulk);
+	else reservedSpace -= std::max(1, bulk);
 }
 
-void Container::AddListener(ContainerListener* listener) {
+void Container::AddListener(ContainerListener* listener)
+{
 	listeners.push_back(listener);
 	if (dynamic_cast<Stockpile*>(listener)) {
 		listenersAsUids.push_back(dynamic_cast<Stockpile*>(listener)->Uid());
@@ -120,31 +155,39 @@ void Container::RemoveListener(ContainerListener *listener) {
 	}
 }
 
-void Container::GetTooltip(int x, int y, Tooltip *tooltip) {
+void Container::GetTooltip(int x, int y, Tooltip *tooltip)
+{
 	int capacityUsed = 0;
-	for (std::set<boost::weak_ptr<Item> >::iterator itemi = items.begin(); itemi != items.end(); ++itemi) {
-		if (itemi->lock()) capacityUsed += std::max(1, itemi->lock()->GetBulk());
+	for (const std::shared_ptr<Item> & item : items)
+	{
+		if (item) capacityUsed += std::max(1, item->GetBulk());
 	}
-	tooltip->AddEntry(TooltipEntry((boost::format("%s - %d items (%d/%d)") % name % size() % capacityUsed % (capacity + capacityUsed)).str(), TCODColor::white));
+	tooltip->AddEntry(TooltipEntry(
+			(boost::format("%s - %d items (%d/%d)") % name % size() % capacityUsed % (capacity + capacityUsed)).str(),
+			TCODColor::white));
 }
 
 void Container::TranslateContainerListeners() {
 	listeners.clear();
-	for (unsigned int i = 0; i < listenersAsUids.size(); ++i) {
-		boost::weak_ptr<Construction> cons = Game::Inst()->GetConstruction(listenersAsUids[i]);
-		if (cons.lock() && boost::dynamic_pointer_cast<Stockpile>(cons.lock())) {
-			listeners.push_back(boost::dynamic_pointer_cast<Stockpile>(cons.lock()).get());
+	for (int listenersAsUid : listenersAsUids)
+	{
+		std::weak_ptr<Construction> cons = Game::Inst()->GetConstruction(listenersAsUid);
+		if (cons.lock() && std::dynamic_pointer_cast<Stockpile>(cons.lock()))
+		{
+			listeners.push_back(std::dynamic_pointer_cast<Stockpile>(cons.lock()).get());
 		}
 	}
 }
 
 void Container::AddWater(int amount) {
 	if (empty() && filth == 0) { 
-		for (int i = 0; i < amount; ++i) {
+		for (int i = 0; i < amount; ++i)
+		{
 			int waterUid = Game::Inst()->CreateItem(Position(), Item::StringToItemType("Water"));
-			boost::shared_ptr<Item> waterItem = Game::Inst()->GetItem(waterUid).lock();
-			
-			if (!AddItem(waterItem)) {
+			std::shared_ptr<Item> waterItem = Game::Inst()->GetItem(waterUid);
+
+			if (!AddItem(waterItem))
+			{
 				Game::Inst()->RemoveItem(waterItem);
 				break;
 			}
@@ -153,10 +196,12 @@ void Container::AddWater(int amount) {
 }
 
 void Container::RemoveWater(int amount) {
-	for (int i = 0; i < amount; ++i) {
-		for (std::set<boost::weak_ptr<Item> >::iterator itemi = items.begin(); itemi != items.end(); ++itemi) {
-			boost::shared_ptr<Item> waterItem = itemi->lock();
-			if (waterItem && waterItem->Type() == Item::StringToItemType("water")) {
+	for (int i = 0; i < amount; ++i)
+	{
+		for (const std::shared_ptr<Item>& waterItem : items)
+		{
+				if (waterItem && waterItem->Type() == Item::StringToItemType("water"))
+			{
 				Game::Inst()->RemoveItem(waterItem);
 				break;
 			}
@@ -164,7 +209,7 @@ void Container::RemoveWater(int amount) {
 	}
 }
 
-int Container::ContainsWater() { return water; }
+int Container::ContainsWater() const { return water; }
 
 void Container::AddFilth(int amount) {
 	if (empty() && water == 0) filth += amount;
@@ -175,34 +220,39 @@ void Container::RemoveFilth(int amount) {
 	if (filth < 0) filth = 0;
 }
 
-int Container::ContainsFilth() { return filth; }
+int Container::ContainsFilth() const { return filth; }
 
 void Container::Draw(Coordinate upleft, TCODConsole* console) {
-	int screenx = (pos - upleft).X();
-	int screeny = (pos - upleft).Y();
-	if (screenx >= 0 && screenx < console->getWidth() && screeny >= 0 && screeny < console->getHeight()) {
-		if (!items.empty() && items.begin()->lock())
-			console->putCharEx(screenx, screeny, items.begin()->lock()->GetGraphic(), items.begin()->lock()->Color(), color);
+	int screenx = (pos - upleft).getX();
+	int screeny = (pos - upleft).getY();
+	if (screenx >= 0 && screenx < console->getWidth() && screeny >= 0 && screeny < console->getHeight())
+	{
+		if (!items.empty() && *(items.begin()))
+			console->putCharEx(screenx, screeny, (*(items.begin()))->GetGraphic(), (*(items.begin()))->Color(), color);
 		else
 			console->putCharEx(screenx, screeny, graphic, color, Map::Inst()->GetBackColor(pos));
 	}
 }
 
-int Container::GetReservedSpace() { return reservedSpace; }
+int Container::GetReservedSpace() const { return reservedSpace; }
 
-void Container::Position(const Coordinate& pos) {
+void Container::Position(const Coordinate& pos)
+{
 	Item::Position(pos);
-	for (std::set<boost::weak_ptr<Item> >::iterator itemi = items.begin(); itemi != items.end(); ++itemi) {
-		boost::shared_ptr<Item> item = itemi->lock();
-		if (item) item->Position(pos);
+	for (const std::shared_ptr<Item>& item : items)
+	{
+			if (item) item->Position(pos);
 	}
 }
 
 Coordinate Container::Position() {return Item::Position();}
 
-void Container::SetFaction(int faction) {
-	for (std::set<boost::weak_ptr<Item> >::const_iterator itemi = items.begin(); itemi != items.end(); ++itemi) {
-		if (boost::shared_ptr<Item> item = itemi->lock()) {
+void Container::SetFaction(int faction)
+{
+	for (const std::shared_ptr<Item>& item : items)
+	{
+		if (item)
+		{
 			item->SetFaction(faction);
 		}
 	}

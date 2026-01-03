@@ -25,14 +25,17 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "SpawningPool.hpp"
 #include "Trap.hpp"
 
-class DrawConstructionVisitor : public ConstructionVisitor  {
+class DrawConstructionVisitor : public ConstructionVisitor
+{
 private:
-	const TilesetRenderer * tileSetRenderer;
-	const TileSet * tileSet;
+	const TilesetRenderer* tileSetRenderer;
+	const TileSet* tileSet;
 	int screenX, screenY;
 	const Coordinate& coordinate;
 public:
-	explicit DrawConstructionVisitor(const TilesetRenderer * tileSetRenderer, const TileSet * tileSet, int screenX, int screenY, const Coordinate& pos);
+	explicit DrawConstructionVisitor(const TilesetRenderer* tileSetRenderer, const TileSet* tileSet,
+			int screenX, int screenY, const Coordinate& pos);
+
 	~DrawConstructionVisitor();
 
 	void Visit(FarmPlot * farmPlot);

@@ -20,21 +20,22 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include <list>
 #include <map>
 #include <boost/unordered_map.hpp>
-#include <boost/shared_ptr.hpp>
+#include <memory>
 #include <libtcod.hpp>
 
 #include "Entity.hpp"
 #include "Attack.hpp"
 #include "Coordinate.hpp"
-
 #include "data/Serialization.hpp"
 
 typedef int ItemCategory;
 typedef int ItemType;
 
-class ItemCat {
+class ItemCat
+{
 public:
 	ItemCat();
+
 	bool flammable;
 	std::string name;
 	std::string GetName();
@@ -103,18 +104,24 @@ protected:
 	int condition;
 	TCODColor color;
 	int graphic;
-	Item(const Coordinate& = zero, ItemType = -1, int owner = -1,
-		std::vector<boost::weak_ptr<Item> > = std::vector<boost::weak_ptr<Item> >());
-	boost::weak_ptr<Item> container;
+
+	explicit Item(const Coordinate& = zero, ItemType = -1, int owner = -1,
+			std::vector<std::shared_ptr<Item> > = std::vector<std::shared_ptr<Item> >());
+
+	std::shared_ptr<Item> container;
 	bool internal;
 
 public:
 	static std::string ItemTypeToString(ItemType);
+
 	static ItemType StringToItemType(std::string);
+
 	static std::string ItemCategoryToString(ItemCategory);
+
 	static ItemCategory StringToItemCategory(std::string);
 
 	static std::vector<ItemCategory> Components(ItemType);
+
 	static ItemCategory Components(ItemType, int);
 
 	static void LoadPresets(std::string);
@@ -127,24 +134,38 @@ public:
 	static std::multimap<StatusEffectType, ItemType> EffectRemovers;
 	static std::multimap<StatusEffectType, ItemType> GoodEffectAdders;
 
-	virtual ~Item();
+	~Item() override;
 
 	virtual void Position(const Coordinate&);
+
 	virtual Coordinate Position();
 
 	int GetGraphicsHint() const;
+
 	virtual void Draw(Coordinate, TCODConsole*);
-	virtual void PutInContainer(boost::weak_ptr<Item> = boost::weak_ptr<Item>());
-	boost::weak_ptr<Item> ContainedIn();
-	ItemType Type();
+
+	virtual void PutInContainer(std::shared_ptr<Item> = std::shared_ptr<Item>());
+
+	std::shared_ptr<Item> ContainedIn();
+
+	ItemType Type() const;
+
 	int GetGraphic();
+
 	TCODColor Color();
+
 	void Color(TCODColor);
+
 	bool IsCategory(ItemCategory);
+
 	virtual void Reserve(bool);
+
 	virtual void SetFaction(int);
+
 	virtual int GetFaction() const;
+
 	Attack GetAttack() const;
+
 	int RelativeValue();
 	int Resistance(int) const;
 	virtual void SetVelocity(int);
@@ -175,14 +196,16 @@ public:
 
 BOOST_CLASS_VERSION(OrganicItem, 0)
 
-class WaterItem : public OrganicItem {
+class WaterItem : public OrganicItem
+{
 	GC_SERIALIZABLE_CLASS
 
 	friend class Game;
 
 public:
-	WaterItem(Coordinate=Coordinate(0,0), ItemType=0);
-	virtual void PutInContainer(boost::weak_ptr<Item> = boost::weak_ptr<Item>());
+	explicit WaterItem(Coordinate= Coordinate(0, 0), ItemType= 0);
+
+	virtual void PutInContainer(std::shared_ptr<Item> = std::shared_ptr<Item>());
 };
 
 BOOST_CLASS_VERSION(WaterItem, 0)

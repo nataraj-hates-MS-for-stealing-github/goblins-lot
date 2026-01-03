@@ -22,7 +22,8 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "StatusEffect.hpp"
 #include "data/Serialization.hpp"
 
-enum DamageType {
+enum DamageType
+{
 	DAMAGE_SLASH,
 	DAMAGE_PIERCE,
 	DAMAGE_BLUNT,

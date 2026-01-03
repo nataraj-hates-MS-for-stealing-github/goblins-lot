@@ -13,77 +13,51 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #ifdef DEBUG
 #include<iostream>
 #endif
 
 #include <string>
-#include <libtcod.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/serialization/weak_ptr.hpp>
 #include <boost/serialization/list.hpp>
 #include <boost/serialization/vector.hpp>
 
 #include "Job.hpp"
-#include "Announce.hpp"
+#include "Task.hpp"
 #include "Game.hpp"
-#include "Logger.hpp"
-#include "GCamp.hpp"
 #include "MapMarker.hpp"
 #include "Stockpile.hpp"
 #include "Door.hpp"
 #include "Farmplot.hpp"
 
-Task::Task(Action act, Coordinate tar, boost::weak_ptr<Entity> ent, ItemCategory itt, int fla) :
-	target(tar),
-	entity(ent),
-	action(act),
-	item(itt),
-	flags(fla)
-{
-}
-
-void Task::save(OutputArchive& ar, const unsigned int version) const {
-	ar & target;
-	ar & entity;
-	ar & action;
-	ar & item;
-	ar & flags;
-}
-
-void Task::load(InputArchive& ar, const unsigned int version) {
-	ar & target;
-	ar & entity;
-	ar & action;
-	ar & item;
-	ar & flags;
-}
 
 Job::Job(std::string value, JobPriority pri, int z, bool m) :
-	_priority(pri),
-	completion(ONGOING),
-	parent(boost::weak_ptr<Job>()),
-	npcUid(-1),
-	_zone(z),
-	menial(m),
-	paused(false),
-	waitingForRemoval(false),
-	reservedEntities(std::list<boost::weak_ptr<Entity> >()),
-	reservedSpot(boost::tuple<boost::weak_ptr<Stockpile>, Coordinate, ItemType>(boost::weak_ptr<Stockpile>(), zero, -1)),
-	attempts(0),
-	attemptMax(5),
-	connectedEntity(boost::weak_ptr<Entity>()),
-	reservedContainer(boost::weak_ptr<Container>()),
-	reservedSpace(0),
-	tool(-1),
-	markedGround(undefined),
-	obeyTerritory(true),
-	fireAllowed(false),
-	name(value),
-	tasks(std::vector<Task>()),
-	internal(false)
+		_priority(pri),
+		completion(ONGOING),
+		parent(std::weak_ptr<Job>()),
+		npcUid(-1),
+		_zone(z),
+		menial(m),
+		paused(false),
+		waitingForRemoval(false),
+		reservedEntities(std::list<std::weak_ptr<Entity> >()),
+		reservedSpot(
+				boost::tuple<std::weak_ptr<Stockpile>, Coordinate, ItemType>(std::weak_ptr<Stockpile>(), zero, -1)),
+		attempts(0),
+		attemptMax(5),
+		connectedEntity(std::weak_ptr<Entity>()),
+		reservedContainer(std::weak_ptr<Container>()),
+		reservedSpace(0),
+		tool(-1),
+		markedGround(undefined),
+		obeyTerritory(true),
+		fireAllowed(false),
+		name(value),
+		tasks(std::vector<Task>()),
+		internal(false)
 {
 }
 
@@ -104,32 +78,101 @@ Job::~Job() {
 	mapMarkers.clear();
 }
 
-void Job::priority(JobPriority value) { _priority = value; }
-JobPriority Job::priority() { return _priority; }
+void Job::priority(JobPriority value)
+{
+	_priority = value;
+}
 
-bool Job::Completed() {return (completion == SUCCESS || completion == FAILURE);}
-void Job::Complete() {completion = SUCCESS;}
-std::list<boost::weak_ptr<Job> >* Job::PreReqs() {return &preReqs;}
-boost::weak_ptr<Job> Job::Parent() {return parent;}
-void Job::Parent(boost::weak_ptr<Job> value) {parent = value;}
-void Job::Assign(int uid) {npcUid = uid;}
-int Job::Assigned() {return npcUid;}
-void Job::zone(int value) {_zone = value;}
-int Job::zone() {return _zone;}
-bool Job::Menial() {return menial;}
-bool Job::Paused() {return paused;}
-void Job::Paused(bool value) {paused = value;}
-void Job::Remove() {waitingForRemoval = true;}
-bool Job::Removable() {return waitingForRemoval && PreReqsCompleted();}
-int Job::Attempts() {return attempts;}
+JobPriority Job::priority()
+{
+	return _priority;
+}
+
+bool Job::Completed()
+{
+	return (completion == SUCCESS || completion == FAILURE);
+}
+
+void Job::Complete()
+{
+	completion = SUCCESS;
+}
+
+std::list<std::weak_ptr<Job> >* Job::PreReqs()
+{
+	return &preReqs;
+}
+
+std::weak_ptr<Job> Job::Parent()
+{
+	return parent;
+}
+
+void Job::Parent(std::weak_ptr<Job> value)
+{
+	parent = value;
+}
+
+void Job::Assign(int uid)
+{
+	npcUid = uid;
+}
+
+int Job::Assigned()
+{
+	return npcUid;
+}
+
+void Job::zone(int value)
+{
+	_zone = value;
+}
+
+int Job::zone()
+{
+	return _zone;
+}
+
+bool Job::Menial()
+{
+	return menial;
+}
+
+bool Job::Paused()
+{
+	return paused;
+}
+
+void Job::Paused(bool value)
+{
+	paused = value;
+}
+
+void Job::Remove()
+{
+	waitingForRemoval = true;
+}
+
+bool Job::Removable()
+{
+	return waitingForRemoval && PreReqsCompleted();
+}
+
+int Job::Attempts()
+{
+	return attempts;
+}
 void Job::Attempts(int value) {attemptMax = value;}
 bool Job::Attempt() {
 	if (++attempts > attemptMax) return false;
 	return true;
 }
 
-bool Job::PreReqsCompleted() {
-	for (std::list<boost::weak_ptr<Job> >::iterator preReqIter = preReqs.begin(); preReqIter != preReqs.end(); ++preReqIter) {
+bool Job::PreReqsCompleted()
+{
+	for (std::list<std::weak_ptr<Job> >::iterator preReqIter = preReqs.begin();
+		 preReqIter != preReqs.end(); ++preReqIter)
+	{
 		if (preReqIter->lock() && !preReqIter->lock()->Completed()) return false;
 	}
 	return true;
@@ -140,24 +183,31 @@ bool Job::ParentCompleted() {
 	return parent.lock()->Completed();
 }
 
-void Job::ReserveEntity(boost::weak_ptr<Entity> entity) {
-	if (entity.lock()) {
+void Job::ReserveEntity(std::weak_ptr<Entity> entity)
+{
+	if (entity.lock())
+	{
 		reservedEntities.push_back(entity);
 		entity.lock()->Reserve(true);
 	}
 }
 
-void Job::UnreserveEntities() {
-	for (std::list<boost::weak_ptr<Entity> >::iterator itemI = reservedEntities.begin(); itemI != reservedEntities.end(); ++itemI) {
+void Job::UnreserveEntities()
+{
+	for (std::list<std::weak_ptr<Entity> >::iterator itemI = reservedEntities.begin();
+		 itemI != reservedEntities.end(); ++itemI)
+	{
 		if (itemI->lock()) itemI->lock()->Reserve(false);
 	}
 	reservedEntities.clear();
 }
 
-void Job::ReserveSpot(boost::weak_ptr<Stockpile> sp, Coordinate pos, ItemType type) {
-	if (sp.lock()) {
+void Job::ReserveSpot(std::weak_ptr<Stockpile> sp, Coordinate pos, ItemType type)
+{
+	if (sp.lock())
+	{
 		sp.lock()->ReserveSpot(pos, true, type);
-		reservedSpot = boost::tuple<boost::weak_ptr<Stockpile>, Coordinate, ItemType>(sp, pos, type);
+		reservedSpot = boost::tuple<std::weak_ptr<Stockpile>, Coordinate, ItemType>(sp, pos, type);
 	}
 }
 
@@ -208,19 +258,25 @@ std::string Job::ActionToString(Action action) {
 	}
 }
 
-void Job::ConnectToEntity(boost::weak_ptr<Entity> ent) {
+void Job::ConnectToEntity(std::weak_ptr<Entity> ent)
+{
 	connectedEntity = ent;
 }
 
-void Job::ReserveSpace(boost::weak_ptr<Container> cont, int bulk) {
-	if (cont.lock()) {
+void Job::ReserveSpace(std::weak_ptr<Container> cont, int bulk)
+{
+	if (cont.lock())
+	{
 		cont.lock()->ReserveSpace(true, bulk);
 		reservedContainer = cont;
 		reservedSpace = bulk;
 	}
 }
 
-boost::weak_ptr<Entity> Job::ConnectedEntity() { return connectedEntity; }
+std::weak_ptr<Entity> Job::ConnectedEntity()
+{
+	return connectedEntity;
+}
 
 bool Job::RequiresTool() { return tool != -1; }
 
@@ -238,11 +294,14 @@ void Job::DisregardTerritory() { obeyTerritory = false; }
 
 bool Job::OutsideTerritory() {
 	if (obeyTerritory) {
-		for (std::vector<Task>::iterator task = tasks.begin(); task != tasks.end(); ++task) {
-			Coordinate coord = task->target;
-			if (!Map::Inst()->IsInside(coord)) {
-				if (task->entity.lock()) {
-					coord = task->entity.lock()->Position();
+		for (const auto& task : tasks)
+		{
+			Coordinate coord = task.target;
+			if (!Map::Inst()->IsInside(coord))
+			{
+				if (task.entity.lock())
+				{
+					coord = task.entity.lock()->Position();
 				}
 			}
 
@@ -260,16 +319,21 @@ void Job::AddMapMarker(MapMarker marker) {
 
 void Job::AllowFire() { fireAllowed = true; }
 bool Job::InvalidFireAllowance() {
-	if (!fireAllowed) {
-		for (std::vector<Task>::iterator task = tasks.begin(); task != tasks.end(); ++task) {
-			Coordinate coord = task->target;
-			if (!Map::Inst()->IsInside(coord)) {
-				if (task->entity.lock()) {
-					coord = task->entity.lock()->Position();
+	if (!fireAllowed)
+	{
+		for (const auto& task : tasks)
+		{
+			Coordinate coord = task.target;
+			if (!Map::Inst()->IsInside(coord))
+			{
+				if (task.entity.lock())
+				{
+					coord = task.entity.lock()->Position();
 				}
 			}
 
-			if (Map::Inst()->IsInside(coord)) {
+			if (Map::Inst()->IsInside(coord))
+			{
 				if (Map::Inst()->GetFire(coord).lock()) return true;
 			}
 		}
@@ -277,33 +341,37 @@ bool Job::InvalidFireAllowance() {
 	return false;
 }
 
-void Job::CreatePourWaterJob(boost::shared_ptr<Job> job, Coordinate location) {
+void Job::CreatePourWaterJob(std::shared_ptr<Job> job, Coordinate location)
+{
 	job->Attempts(1);
 
 	//First search for a container containing water
-	boost::shared_ptr<Item> waterItem = Game::Inst()->FindItemByTypeFromStockpiles(Item::StringToItemType("Water"),
-		location).lock();
+	std::shared_ptr<Item> waterItem = Game::Inst()->FindItemByTypeFromStockpiles(Item::StringToItemType("Water"),
+			location);
 	Coordinate waterLocation = Game::Inst()->FindWater(location);
 
 	//If a water item exists, is closer and contained then use that
 	bool waterContainerFound = false;
-	if (waterItem) {
+	if (waterItem)
+	{
 		int distanceToWater = std::numeric_limits<int>::max();
 		if (waterLocation != undefined) distanceToWater = Distance(location, waterLocation);
 		int distanceToItem = Distance(location, waterItem->Position());
 
-		if (distanceToItem < distanceToWater && waterItem->ContainedIn().lock() && 
-			waterItem->ContainedIn().lock()->IsCategory(Item::StringToItemCategory("Container"))) {
-				boost::shared_ptr<Container> container = boost::static_pointer_cast<Container>(waterItem->ContainedIn().lock());
-				//Reserve everything inside the container
-				for (std::set<boost::weak_ptr<Item> >::iterator itemi = container->begin(); 
-					itemi != container->end(); ++itemi) {
-						job->ReserveEntity(*itemi);
-				}
-				job->ReserveEntity(container);
-				job->tasks.push_back(Task(MOVE, container->Position()));
-				job->tasks.push_back(Task(TAKE, container->Position(), container));
-				waterContainerFound = true;
+		if (distanceToItem < distanceToWater && waterItem->ContainedIn() &&
+			waterItem->ContainedIn()->IsCategory(Item::StringToItemCategory("Container")))
+		{
+			std::shared_ptr<Container> container = std::static_pointer_cast<Container>(waterItem->ContainedIn());
+			//Reserve everything inside the container
+			for (std::set<std::shared_ptr<Item> >::iterator itemi = container->begin();
+				 itemi != container->end(); ++itemi)
+			{
+				job->ReserveEntity(*itemi);
+			}
+			job->ReserveEntity(container);
+			job->tasks.push_back(Task(MOVE, container->Position()));
+			job->tasks.push_back(Task(TAKE, container->Position(), container));
+			waterContainerFound = true;
 		}
 	}
 
@@ -378,13 +446,13 @@ void Job::load(InputArchive& ar, const unsigned int version) {
 	ar & paused;
 	ar & waitingForRemoval;
 	ar & reservedEntities;
-	boost::weak_ptr<Stockpile> sp;
+	std::weak_ptr<Stockpile> sp;
 	ar & sp;
 	Coordinate location;
 	ar & location;
 	ItemType type;
 	ar & type;
-	reservedSpot = boost::tuple<boost::weak_ptr<Stockpile>, Coordinate, ItemType>(sp, location, type);
+	reservedSpot = boost::tuple<std::weak_ptr<Stockpile>, Coordinate, ItemType>(sp, location, type);
 	ar & attempts;
 	ar & attemptMax;
 	ar & connectedEntity;

@@ -22,12 +22,14 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "data/Serialization.hpp"
 
 class Coordinate;
+
 class WaterNode;
 
 typedef int ItemType;
 typedef int NatureObjectType;
 
-class NatureObjectPreset {
+class NatureObjectPreset
+{
 public:
 	NatureObjectPreset();
 	std::string name;
@@ -50,7 +52,7 @@ class NatureObject : public Entity {
 	friend class Game;
 	friend class Ice;
 protected:
-	NatureObject(Coordinate = Coordinate(0,0), NatureObjectType = 0);
+	explicit NatureObject(Coordinate = Coordinate(0,0), NatureObjectType = 0);
 	NatureObjectType type;
 	int graphic;
 	TCODColor color;
@@ -59,11 +61,11 @@ protected:
 	bool tree, harvestable;
 	bool ice;
 public:
-	~NatureObject();
+	~NatureObject() override;
 	static std::vector<NatureObjectPreset> Presets;
 	static void LoadPresets(std::string);
 
-	int Type();
+	int Type() const;
 
 	int GetGraphicsHint() const;
 	void Draw(Coordinate, TCODConsole*);
@@ -71,23 +73,25 @@ public:
 	virtual void CancelJob(int=0);
 	void Mark();
 	void Unmark();
-	bool Marked();
+	bool Marked() const;
 	int Fell();
 	int Harvest();
-	bool Tree();
-	bool Harvestable();
-	bool IsIce();
+	bool Tree() const;
+	bool Harvestable() const;
+	bool IsIce() const;
 };
 
 BOOST_CLASS_VERSION(NatureObject, 1)
 
-class Ice : public NatureObject {
+class Ice : public NatureObject
+{
 	GC_SERIALIZABLE_CLASS
-	
-	boost::shared_ptr<WaterNode> frozenWater;
+
+	std::shared_ptr<WaterNode> frozenWater;
 public:
-	Ice(Coordinate = Coordinate(0,0), NatureObjectType = 0);
-	~Ice();
+	explicit Ice(Coordinate = Coordinate(0, 0), NatureObjectType = 0);
+
+	~Ice() override;
 };
 
 BOOST_CLASS_VERSION(Ice, 0)

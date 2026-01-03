@@ -15,22 +15,23 @@
  along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <string>
-#include <vector>
-
-#include <boost/function.hpp>
-#include <boost/bind.hpp>
-#include <boost/weak_ptr.hpp>
 #include <libtcod.hpp>
 
-#include "UIComponents.hpp"
-#include "Dialog.hpp"
+#include "UI/Dialog.hpp"
+#include "UI/Abstract/Scrollable.hpp"
 
-class JobDialog : public Scrollable {
+class JobDialog : public Scrollable
+{
 public:
-	JobDialog() {}
+	JobDialog()
+	{
+	}
+
 	void Draw(int, int, int, int, int, TCODConsole*);
+
 	int TotalHeight();
+
 	static Dialog* jobListingDialog;
+
 	static Dialog* JobListingDialog();
 };

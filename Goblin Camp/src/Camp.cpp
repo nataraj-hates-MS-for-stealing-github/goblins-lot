@@ -13,7 +13,7 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <boost/serialization/set.hpp>
 #include <boost/serialization/list.hpp>
@@ -34,6 +34,7 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 // Since boost 1.67 you need this to use ::next ot ::prior
 // TODO may be this is temproary, and later should go back to boost/utility.hpp
 #include <boost/next_prior.hpp>
+
 #endif
 
 
@@ -108,66 +109,6 @@ void Camp::UnlockCenter() { locked = false; }
 
 int Camp::GetTier() { return tier; }
 
-void Camp::UpdateTier() {
-
-	int population = Game::Inst()->OrcCount() + Game::Inst()->GoblinCount();
-
-	// Immortius: There was previously an issue with new tier calculation - because
-	// the check for each tier had a population range, if you exceeded that population
-	// range before you achieved the other requirements you would not be able to reach that tier.
-	// The solution is to check eligability from highest tier downwards and avoid population ranges.
-	int newTier = 0;
-	if (farmplots > 0)
-	{
-		if      (workshops > 10 && Stats::Inst()->GetItemsBuilt() > 10000 && population >= 200)
-			newTier = 6;
-		else if (workshops > 10 && Stats::Inst()->GetItemsBuilt() > 5000  && population >= 100)
-			newTier = 5;
-		else if (workshops > 10 && Stats::Inst()->GetItemsBuilt() > 3000  && population >= 70)
-			newTier = 4;
-		else if (workshops > 10 && Stats::Inst()->GetItemsBuilt() > 1000   && population >= 50)
-			newTier = 3;
-		else if (workshops > 5  && Stats::Inst()->GetItemsBuilt() > 400   && population >= 30)
-			newTier = 2;
-		else if (workshops > 1  && Stats::Inst()->GetItemsBuilt() > 20    && population >= 20)
-			newTier = 1;
-	}
-
-	if (newTier < tier) ++newTier; //Only drop the camp tier down if newtier <= tier-2
-
-	if (newTier != tier) {
-		bool positive = newTier > tier;
-		tier = newTier;
-		std::string oldName = name;
-		if (tier == 0) {
-			article = "a";
-			name = "Clearing";
-		} else if (tier == 1) {
-			article = "a";
-			name = "Camp";
-		} else if (tier == 2) { 
-			article = "a";
-			name = "Settlement";
-		} else if (tier == 3) {
-			article = "an";
-			name = "Outpost";
-		} else if (tier == 4) {
-			article = "a";
-			name = "Fort";
-		} else if (tier == 5) {
-			article = "a";
-			name = "Stronghold";
-		} else if (tier == 6) {
-			article = "a";
-			name = "Citadel";
-		}
-
-		Announce::Inst()->AddMsg("Your "+oldName+" is now " + article + " " + name + "!", 
-			positive ? TCODColor::lightGreen : TCODColor::yellow);
-		Script::Event::TierChanged(tier, name);
-	}
-}
-
 std::string Camp::GetName() { return name; }
 
 void Camp::ConstructionBuilt(int type) {
@@ -189,7 +130,6 @@ void Camp::Reset() {
 }
 
 void Camp::Update() {
-	UpdateTier();
 	UpdateWaterJobs();
 
 	diseaseModifier = static_cast<int>(std::pow(static_cast<float>((Game::Inst()->GoblinCount() + Game::Inst()->OrcCount() - 20) / 10), 2.0f));
@@ -226,44 +166,54 @@ void Camp::RemoveWaterZone(Coordinate from, Coordinate to) {
 void Camp::UpdateWaterJobs() {
 
 	//Remove finished jobs
-	for (std::list<boost::weak_ptr<Job> >::iterator jobi = menialWaterJobs.begin(); jobi != menialWaterJobs.end();) {
+	for (std::list<std::weak_ptr<Job> >::iterator jobi = menialWaterJobs.begin(); jobi != menialWaterJobs.end();)
+	{
 		if (!jobi->lock()) jobi = menialWaterJobs.erase(jobi);
 		else ++jobi;
 	}
-	for (std::list<boost::weak_ptr<Job> >::iterator jobi = expertWaterJobs.begin(); jobi != expertWaterJobs.end();) {
+	for (std::list<std::weak_ptr<Job> >::iterator jobi = expertWaterJobs.begin(); jobi != expertWaterJobs.end();)
+	{
 		if (!jobi->lock()) jobi = expertWaterJobs.erase(jobi);
 		else ++jobi;
 	}
 
-	if (waterZones.size() > 0) {
+	if (waterZones.size() > 0)
+	{
 		//The amount and priority of water pouring jobs depends on if there's fire anywhere
-		if (Game::Inst()->fireList.size() > 0) {
-			for (int i = 1; static_cast<int>(menialWaterJobs.size()) < Game::Inst()->GoblinCount() && i <= 10; ++i) {
-				boost::shared_ptr<Job> waterJob(new Job("Pour water", VERYHIGH, 0, true));
-				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size()-1));
+		if (Game::Inst()->fireList.size() > 0)
+		{
+			for (int i = 1; static_cast<int>(menialWaterJobs.size()) < Game::Inst()->GoblinCount() && i <= 10; ++i)
+			{
+				std::shared_ptr<Job> waterJob(new Job("Pour water", VERYHIGH, 0, true));
+				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size() - 1));
 				Job::CreatePourWaterJob(waterJob, location);
-				if (waterJob) {
+				if (waterJob)
+				{
 					menialWaterJobs.push_back(waterJob);
 					JobManager::Inst()->AddJob(waterJob);
 				}
 			}
 
-			for (int i = 1; static_cast<int>(expertWaterJobs.size()) < Game::Inst()->OrcCount() && i <= 10; ++i) {
-				boost::shared_ptr<Job> waterJob(new Job("Pour water", VERYHIGH, 0, false));
-				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size()-1));
+			for (int i = 1; static_cast<int>(expertWaterJobs.size()) < Game::Inst()->OrcCount() && i <= 10; ++i)
+			{
+				std::shared_ptr<Job> waterJob(new Job("Pour water", VERYHIGH, 0, false));
+				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size() - 1));
 				Job::CreatePourWaterJob(waterJob, location);
-				if (waterJob) {
+				if (waterJob)
+				{
 					expertWaterJobs.push_back(waterJob);
 					JobManager::Inst()->AddJob(waterJob);
 				}
 			}
 
 		} else {
-			if (menialWaterJobs.size() < 5) {
-				boost::shared_ptr<Job> waterJob(new Job("Pour water", LOW, 0, true));
-				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size()-1));
+			if (menialWaterJobs.size() < 5)
+			{
+				std::shared_ptr<Job> waterJob(new Job("Pour water", LOW, 0, true));
+				Coordinate location = *boost::next(waterZones.begin(), Random::Generate(waterZones.size() - 1));
 				Job::CreatePourWaterJob(waterJob, location);
-				if (waterJob) {
+				if (waterJob)
+				{
 					menialWaterJobs.push_back(waterJob);
 					JobManager::Inst()->AddJob(waterJob);
 				}

@@ -16,26 +16,31 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
 #include <string>
-#include <vector>
-
-#include <boost/function.hpp>
-#include <boost/bind.hpp>
-#include <boost/weak_ptr.hpp>
 #include <libtcod.hpp>
 
-#include "UIComponents.hpp"
-#include "Game.hpp"
+#include "UI/Panel.hpp"
+#include "UI/Enum/MenuResult.hpp"
 
-class Dialog: public Panel {
+class Dialog : public Panel
+{
 protected:
 	std::string title;
-	Drawable *contents;
+	Drawable* contents;
 public:
-	Dialog(Drawable *ncontents, std::string ntitle, int nwidth, int nheight);
-	~Dialog() { delete contents; }
-	void Draw(int, int, TCODConsole *);
-	MenuResult Update(int, int, bool, TCOD_key_t);
-	void GetTooltip(int, int, Tooltip *);
-	void SetTitle(std::string ntitle);
+	Dialog(Drawable* ncontents, std::string ntitle, int nwidth, int nheight);
+
+	~Dialog() override
+	{
+		delete contents;
+	}
+
 	void SetHeight(int nheight);
+
+	void SetTitle(std::string ntitle);
+
+	void Draw(int, int, TCODConsole*) override;
+
+	void GetTooltip(int, int, Tooltip*) override;
+
+	MenuResult Update(int, int, bool, TCOD_key_t) override;
 };

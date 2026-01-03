@@ -13,11 +13,10 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
-#include <boost/bind.hpp>
-#include <boost/filesystem.hpp>
-namespace fs = boost::filesystem;
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 #include "Logger.hpp"
 #include "data/Paths.hpp"
@@ -63,7 +62,7 @@ namespace fs = boost::filesystem;
 /**
 	Platform-specific APIs required to implement Paths module.
 	
-	These functions are defined in <tt>\<platform\>/DataImpl.cpp</tt>.
+	These functions are defined in <tt>\<Platform\>/DataImpl.cpp</tt>.
 */
 namespace PathsImpl {
 	/**
@@ -136,12 +135,12 @@ namespace Globals {
 }
 
 /**
-	Interface to manage platform-specific paths in a platform-agnostic way.
+	Interface to manage Platform-specific paths in a Platform-agnostic way.
 	Basic building block of data handling code.
 */
 namespace Paths {
 	/**
-		Finds platform-specific directories (see PathsImpl), creates personal directory
+		Finds Platform-specific directories (see PathsImpl), creates personal directory
 		if doesn't exist, and opens log file.
 		
 		This has to be called before anything else, especially anything
@@ -216,12 +215,12 @@ namespace Paths {
 	// "warning C4715: 'Data::GetPath' : not all control paths return a value"
 	#pragma warning(disable : 4715)
 #endif
-	
+
 	/**
 		Retrieves reference to a given path. Exists to hide implementation details of path storage.
 		
 		\param[in] what What to return, a member of Path enumeration.
-		\returns        Constant reference to given path (a boost::filesystem::path object).
+		\returns        Constant reference to given path (a std::filesystem::path object).
 	*/
 	const fs::path& Get(Path what) {
 		switch (what) {
@@ -243,9 +242,6 @@ namespace Paths {
 		// every value' warning. So, crash and burn.
 		LOG("Impossible code path, crashing.");
 		assert(false);
-#if defined(__GNUC__)
-		__builtin_unreachable(); // to silence the warning
-#endif
 	}
 	
 #if defined(_MSC_VER)

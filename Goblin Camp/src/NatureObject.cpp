@@ -13,7 +13,7 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #ifdef DEBUG
 #include <iostream>
@@ -29,14 +29,14 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "Random.hpp"
 
 NatureObjectPreset::NatureObjectPreset() :
-	name("NATUREOBJECT PRESET"),
-	graphic('?'),
-	color(TCODColor::pink),
-	components(std::list<ItemType>()),
-	rarity(100),
-	cluster(1),
-	condition(1),
-	tree(false),
+		name("NATUREOBJECT PRESET"),
+		graphic('?'),
+		color(TCODColor::pink),
+		components(std::list<ItemType>()),
+		rarity(100),
+		cluster(1),
+		condition(1),
+		tree(false),
 	harvestable(false),
 	walkable(false),
 	minHeight(0.0f),
@@ -88,7 +88,7 @@ void NatureObject::Update() {}
 class NatureObjectListener : public ITCODParserListener {
 	int natureIndex;
 
-	bool parserNewStruct(TCODParser *parser,const TCODParserStruct *str,const char *name) {
+	bool parserNewStruct(TCODParser *parser,const TCODParserStruct *str,const char *name) override {
 		bool foundInPreset = false;
 
 		for (size_t i = 0; i < NatureObject::Presets.size(); ++i) {
@@ -147,10 +147,10 @@ class NatureObjectListener : public ITCODParserListener {
 		return true;
 	}
 
-	bool parserEndStruct(TCODParser *parser,const TCODParserStruct *str,const char *name) {
+	bool parserEndStruct(TCODParser *parser,const TCODParserStruct *str,const char *name) override {
 		return true;
 	}
-	void error(const char *msg) {
+	void error(const char *msg) override {
 		throw std::runtime_error(msg);
 	}
 };
@@ -179,7 +179,7 @@ void NatureObject::LoadPresets(std::string filename) {
 
 void NatureObject::Mark() { marked = true; }
 void NatureObject::Unmark() { marked = false; }
-bool NatureObject::Marked() { return marked; }
+bool NatureObject::Marked() const { return marked; }
 
 void NatureObject::CancelJob(int) { 
 	marked = false; 
@@ -188,11 +188,11 @@ void NatureObject::CancelJob(int) {
 int NatureObject::Fell() { return --condition; }
 int NatureObject::Harvest() { return --condition; }
 
-int NatureObject::Type() { return type; }
-bool NatureObject::Tree() { return tree; }
-bool NatureObject::Harvestable() { return harvestable; }
+int NatureObject::Type() const { return type; }
+bool NatureObject::Tree() const { return tree; }
+bool NatureObject::Harvestable() const { return harvestable; }
 
-bool NatureObject::IsIce() { return ice; }
+bool NatureObject::IsIce() const { return ice; }
 
 void NatureObject::save(OutputArchive& ar, const unsigned int version) const {
 	ar & boost::serialization::base_object<Entity>(*this);
@@ -237,9 +237,10 @@ void NatureObject::load(InputArchive& ar, const unsigned int version) {
 
 Ice::Ice(Coordinate pos, NatureObjectType typeVal) : NatureObject(pos, typeVal) {
 	ice = true;
-	Map::Inst()->SetBlocksWater(pos,true);
-	boost::shared_ptr<WaterNode> water = Map::Inst()->GetWater(pos).lock();
-	if (water) {
+	Map::Inst()->SetBlocksWater(pos, true);
+	std::shared_ptr<WaterNode> water = Map::Inst()->GetWater(pos).lock();
+	if (water)
+	{
 		frozenWater = water;
 		Game::Inst()->RemoveWater(pos);
 	}

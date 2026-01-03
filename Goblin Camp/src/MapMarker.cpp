@@ -13,20 +13,26 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <boost/math/constants/constants.hpp>
 
 #include "MapMarker.hpp"
-#include "Random.hpp"
 #include "Coordinate.hpp"
 
-MapMarker::MapMarker(MarkerType t, int g, Coordinate pos, int d, TCODColor c) : type(t), 
-	origColor(c), color(c), duration(d), graphic(g),
-x(pos.X()), y(pos.Y()), counter(0.0f) {
+MapMarker::MapMarker(MarkerType t, int g, Coordinate pos, int d, TCODColor c) : type(t),
+																				origColor(c),
+																				color(c),
+																				duration(d),
+																				graphic(g),
+																				x(pos.getX()),
+																				y(pos.getY()),
+																				counter(0.0f)
+{
 }
 
-bool MapMarker::Update() {
+bool MapMarker::Update()
+{
 	if (duration > 0) --duration;
 	color = TCODColor::lerp(origColor, TCODColor::white, std::abs(std::sin(counter)));
 	counter += 0.1f;
@@ -34,27 +40,33 @@ bool MapMarker::Update() {
 	return duration != 0;
 }
 
-int MapMarker::X() const {
+int MapMarker::X() const
+{
 	return x;
 }
 
-int MapMarker::Y() const {
+int MapMarker::Y() const
+{
 	return y;
 }
 
-Coordinate MapMarker::Position() const {
-	return Coordinate(x,y);
+Coordinate MapMarker::Position() const
+{
+	return { x, y };
 }
 
-int MapMarker::Graphic() const {
+int MapMarker::Graphic() const
+{
 	return graphic;
 }
 
-TCODColor MapMarker::Color() const {
+TCODColor MapMarker::Color() const
+{
 	return color;
 }
 
-void MapMarker::save(OutputArchive& ar, const unsigned int version) const {
+void MapMarker::save(OutputArchive& ar, const unsigned int version) const
+{
 	ar & type;
 	ar & origColor.r;
 	ar & origColor.g;
@@ -69,7 +81,8 @@ void MapMarker::save(OutputArchive& ar, const unsigned int version) const {
 	ar & counter;
 }
 
-void MapMarker::load(InputArchive& ar, const unsigned int version) {
+void MapMarker::load(InputArchive& ar, const unsigned int version)
+{
 	ar & type;
 	ar & origColor.r;
 	ar & origColor.g;

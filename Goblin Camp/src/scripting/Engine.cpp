@@ -13,7 +13,7 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include <fstream>
 #include <cassert>
@@ -22,13 +22,14 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include <list>
 
 #define BOOST_FILESYSTEM_VERSION 3
+
 #include <boost/foreach.hpp>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <boost/python/detail/wrap_python.hpp>
 #include <boost/python.hpp>
 
 namespace py = boost::python;
-namespace fs = boost::filesystem;
+namespace fs = std::filesystem;
 
 #include "data/Paths.hpp"
 #include "scripting/Engine.hpp"
@@ -36,13 +37,16 @@ namespace fs = boost::filesystem;
 #include "scripting/_gcampapi/LoggerStream.hpp"
 #include "Logger.hpp"
 
-namespace Globals {
+namespace Globals
+{
 	py::object loadPackageFunc, printExcFunc;
 	Script::API::LoggerStream stream;
 }
 
-namespace {
-	void LogBootstrapException() {
+namespace
+{
+	void LogBootstrapException()
+	{
 		py::object excType, excValue, excTB;
 		Script::ExtractException(excType, excValue, excTB);
 		

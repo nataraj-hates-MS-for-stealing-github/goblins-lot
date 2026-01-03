@@ -15,9 +15,11 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <boost/shared_ptr.hpp>
-#include <boost/filesystem.hpp>
+#include <memory>
+#include <filesystem>
+
 #include <SDL.h>
+
 #include "tileRenderer/Corner.hpp"
 
 
@@ -31,7 +33,8 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 class TileSetTexture
 {
 public:
-	explicit TileSetTexture(boost::filesystem::path path, int tileWidth, int tileHeight);
+	explicit TileSetTexture(std::filesystem::path path, int tileWidth, int tileHeight);
+
 	~TileSetTexture();
 
 	int Count() const;
@@ -45,14 +48,15 @@ public:
 	   Client code should be careful to do a value copy of the
 	   SDL_Rect if they don't want modifications to be propagated.
 	 */
-	void DrawTile(int tile, SDL_Surface * dst, SDL_Rect * dstRect) const;
-	void DrawTileCorner(int tile, Corner corner, SDL_Surface * dst, SDL_Rect * dstRect) const;
+	void DrawTile(int tile, SDL_Surface* dst, SDL_Rect* dstRect) const;
 
-	boost::shared_ptr<SDL_Surface> GetInternalSurface();
+	void DrawTileCorner(int tile, Corner corner, SDL_Surface* dst, SDL_Rect* dstRect) const;
+
+	std::shared_ptr<SDL_Surface> GetInternalSurface();
 
 private:
 	int tileWidth, tileHeight;
 	int tileXDim, tileYDim;
 	int tileCount;
-	boost::shared_ptr<SDL_Surface> tiles;
+	std::shared_ptr<SDL_Surface> tiles;
 };

@@ -15,8 +15,8 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <list>
-#include <boost/filesystem.hpp>
+#include <vector>
+#include <filesystem>
 #include "tileRenderer/TileSetLoader.hpp"
 
 namespace Tilesets {

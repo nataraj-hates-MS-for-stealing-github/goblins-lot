@@ -13,7 +13,6 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
 #include <boost/algorithm/string.hpp>
 #include <boost/serialization/list.hpp>
@@ -25,12 +24,12 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 boost::unordered_map<std::string, SpellType> Spell::spellTypeNames = boost::unordered_map<std::string, SpellType>();
 std::vector<SpellPreset> Spell::Presets = std::vector<SpellPreset>();
 
-SpellPreset::SpellPreset(std::string vname) : 
-name(vname),
-	attacks(std::list<Attack>()),
-	immaterial(false),
-	graphic('?'),
-	speed(1),
+SpellPreset::SpellPreset(std::string vname) :
+		name(vname),
+		attacks(std::list<Attack>()),
+		immaterial(false),
+		graphic('?'),
+		speed(1),
 	color(TCODColor::pink),
 	fallbackGraphicsSet(""),
 	graphicsHint(-1)
@@ -96,8 +95,12 @@ void Spell::UpdateVelocity() {
 					if (!immaterial) {
 						if (Map::Inst()->BlocksWater(t) || !Map::Inst()->IsWalkable(t)) { //We've hit an obstacle
 							if (Map::Inst()->GetConstruction(t) > -1) {
-								if (boost::shared_ptr<Construction> construct = Game::Inst()->GetConstruction(Map::Inst()->GetConstruction(t)).lock()) {
-									for (std::list<Attack>::iterator attacki = attacks.begin(); attacki != attacks.end(); ++attacki) {
+								if (std::shared_ptr<Construction> construct = Game::Inst()->GetConstruction(
+										Map::Inst()->GetConstruction(t)).lock())
+								{
+									for (std::list<Attack>::iterator attacki = attacks.begin();
+										 attacki != attacks.end(); ++attacki)
+									{
 										construct->Damage(&*attacki);
 									}
 								}
@@ -114,10 +117,13 @@ void Spell::UpdateVelocity() {
 							return;
 						}
 						if (Map::Inst()->NPCList(t)->size() > 0) { //Hit a creature
-							if (Random::Generate(std::max(1, flightPath.back().height) - 1) < (signed int)(2 + Map::Inst()->NPCList(t)->size())) {
+							if (Random::Generate(std::max(1, flightPath.back().height) - 1) < (signed int)(2 + Map::Inst()->NPCList(t)->size()))
+							{
 
-								boost::shared_ptr<NPC> npc = Game::Inst()->GetNPC(*Map::Inst()->NPCList(t)->begin());
-								for (std::list<Attack>::iterator attacki = attacks.begin(); attacki != attacks.end(); ++attacki) {
+								std::shared_ptr<NPC> npc = Game::Inst()->GetNPC(*Map::Inst()->NPCList(t)->begin());
+								for (std::list<Attack>::iterator attacki = attacks.begin();
+									 attacki != attacks.end(); ++attacki)
+								{
 									npc->Damage(&*attacki);
 								}
 

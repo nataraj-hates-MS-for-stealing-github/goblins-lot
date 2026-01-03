@@ -13,42 +13,30 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
+
 
 #include "Stats.hpp"
 
 Stats::Stats() : points(0), itemsBurned(0), filthCreated(0), filthOutsideMap(0),
-constructions(0), production(0) {}
+				 constructions(0), production(0)
+{
+}
 
 Stats* Stats::instance = 0;
 
-Stats* Stats::Inst() {
+Stats* Stats::Inst()
+{
 	if (!instance) instance = new Stats();
 	return instance;
 }
 
 void Stats::AddPoints(unsigned amount) { points += amount; }
-unsigned Stats::GetPoints() { return points; }
 
 void Stats::FilthCreated(unsigned amount) { filthCreated += amount; }
 unsigned Stats::GetFilthCreated() { return filthCreated; }
 
 void Stats::FilthFlowsOffEdge(unsigned amount) { filthOutsideMap += amount; AddPoints(amount); }
 unsigned Stats::GetFilthFlownOff() { return filthOutsideMap; }
-
-void Stats::ItemBurned(unsigned amount) { itemsBurned += amount; }
-unsigned Stats::GetItemsBurned() { return itemsBurned; }
-
-void Stats::ConstructionBuilt(std::string name) { 
-	constructionsBuilt[name] += 1; 
-	++constructions; 
-	AddPoints(10U);
-}
-unsigned Stats::GetConstructionsBuilt() { return constructions; }
-
-void Stats::ItemBuilt(std::string name) { itemsBuilt[name] += 1; ++production; AddPoints(); }
-unsigned Stats::GetItemsBuilt() { return production; }
-
 
 void Stats::Reset() {
 	delete instance;
@@ -57,20 +45,25 @@ void Stats::Reset() {
 
 namespace {
 	template<typename A, typename B>
-	void SerializeUnorderedMap(const boost::unordered_map<A,B> &map, OutputArchive& ar) {
+	void SerializeUnorderedMap(const std::unordered_map<A, B>& map, OutputArchive& ar)
+	{
 		size_t size = map.size();
 		ar & size;
-		for (typename boost::unordered_map<A, B>::const_iterator iter = map.begin(); iter != map.end(); ++iter) {
+		for (typename std::unordered_map<A, B>::const_iterator iter = map.begin();
+			 iter != map.end(); ++iter)
+		{
 			ar & iter->first;
 			ar & iter->second;
 		}
 	}
 
 	template<typename A, typename B>
-	void UnserializeUnorderedMap(boost::unordered_map<A,B> &map, InputArchive& ar) {
+	void UnserializeUnorderedMap(std::unordered_map<A, B>& map, InputArchive& ar)
+	{
 		size_t size;
 		ar & size;
-		for (size_t i = 0; i < size; ++i) {
+		for (size_t i = 0; i < size; ++i)
+		{
 			A a;
 			ar & a;
 			B b;

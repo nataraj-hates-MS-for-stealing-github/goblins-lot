@@ -15,33 +15,44 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
-#include <string>
-#include <vector>
-
-#include <boost/function.hpp>
-#include <boost/bind.hpp>
-#include <boost/weak_ptr.hpp>
 #include <libtcod.hpp>
 
-#include "UIComponents.hpp"
+#include "UI/Enum/MenuResult.hpp"
+#include "UI/Abstract/Drawable.hpp"
+#include "UI/Abstract/Scrollable.hpp"
 
-class ScrollPanel: public Drawable {
+/**
+ * @brief A container class which implements automatic horizontal and/or
+ * vertical scrolling for a single child component.
+ */
+class ScrollPanel : public Drawable
+{
 private:
 	int scroll, scrollBar;
 	int step;
 	bool drawFrame;
-	Scrollable *contents;
+	Scrollable* contents;
 public:
 	ScrollPanel(
-		int x, int y, int nwidth, int nheight, Scrollable *ncontents, bool ndrawFrame = true, int nstep = 1
-	):
-		Drawable(x, y, nwidth, nheight),
-		scroll(0), scrollBar(0),
-		step(nstep),
-		drawFrame(ndrawFrame),
-		contents(ncontents) {}
-	~ScrollPanel() { delete contents; }
-	void Draw(int, int, TCODConsole *);
+			int x, int y, int nwidth, int nheight, Scrollable* ncontents, bool ndrawFrame = true,
+			int nstep = 1
+	) :
+			Drawable(x, y, nwidth, nheight),
+			scroll(0), scrollBar(0),
+			step(nstep),
+			drawFrame(ndrawFrame),
+			contents(ncontents)
+	{
+	}
+
+	~ScrollPanel()
+	{
+		delete contents;
+	}
+
+	void Draw(int, int, TCODConsole*);
+
 	MenuResult Update(int, int, bool, TCOD_key_t);
-	void GetTooltip(int, int, Tooltip *);
+
+	void GetTooltip(int, int, Tooltip*);
 };

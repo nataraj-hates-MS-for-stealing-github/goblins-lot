@@ -19,15 +19,17 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "tileRenderer/Sprite.hpp"
 #include "Construction.hpp"
 #include "ConstructionVisitor.hpp"
-#include <boost/shared_ptr.hpp>
+#include <memory>
 
 class ConstructionSprite
 {
 public:
 	explicit ConstructionSprite();
+
 	~ConstructionSprite();
 
 	void AddSprite(Sprite_ptr sprite);
+
 	void AddUnderConstructionSprite(Sprite_ptr sprite);
 	void AddUnreadyTrapSprite(Sprite_ptr sprite);
 	void SetWidth(int width);

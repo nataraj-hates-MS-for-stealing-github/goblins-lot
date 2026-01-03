@@ -15,65 +15,85 @@ You should have received a copy of the GNU General Public License
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #pragma once
 
+#include <map>
 #include <string>
 #include <vector>
+#include <functional>
 
-#include <boost/function.hpp>
-#include <boost/bind.hpp>
-#include <boost/weak_ptr.hpp>
 #include <libtcod.hpp>
 
-#include "Game.hpp"
-#include "UIComponents.hpp"
-#include "Grid.hpp"
-#include "Dialog.hpp"
-#include "UIList.hpp"
-#include "Frame.hpp"
+#include "UI/Panel.hpp"
+#include "UI/Enum/MenuResult.hpp"
 
-class MenuChoice {
+class MenuChoice
+{
+
 public:
-	MenuChoice(std::string label = "", boost::function<void()> = boost::bind(Game::DoNothing), bool = true,
-		std::string tooltip = "");
+
+	MenuChoice(std::string, std::function<void()>, bool = true, std::string = "");
+
 	std::string label;
-	boost::function<void()> callback;
-	bool enabled;
+	std::function<void()> callback;
+	bool enabled = true;
 	std::string tooltip;
 };
 
-class Menu: public Panel {
+class Menu : public Panel
+{
 private:
-	static std::map<std::string, Menu *> constructionCategoryMenus;
+	static std::map<std::string, Menu*> constructionCategoryMenus;
 	static int menuTier;
 protected:
 	std::vector<MenuChoice> choices;
 	int _selected;
 	std::string title;
+
 	void CalculateSize();
+
 public:
-	Menu(std::vector<MenuChoice>, std::string="");
+	Menu(std::vector<MenuChoice>, std::string= "");
+
 	virtual ~Menu();
+
 	virtual void Draw(int, int, TCODConsole*);
+
 	virtual MenuResult Update(int, int, bool, TCOD_key_t);
+
 	void selected(int);
+
 	void AddChoice(MenuChoice);
+
 	void Callback(unsigned int);
 
 	static Menu* mainMenu;
+
 	static Menu* MainMenu();
+
 	static Menu* constructionMenu;
+
 	static Menu* ConstructionMenu();
+
 	static Menu* basicsMenu;
+
 	static Menu* BasicsMenu();
+
 	static Menu* WorkshopsMenu();
+
 	static Menu* ordersMenu;
+
 	static Menu* OrdersMenu();
+
 	static Menu* FurnitureMenu();
+
 	static Menu* ConstructionCategoryMenu(std::string);
+
 	static Menu* devMenu;
+
 	static Menu* DevMenu();
+
 	static Menu* territoryMenu;
+
 	static Menu* TerritoryMenu();
 
-	static ItemCategory WeaponChoiceDialog();
-	void GetTooltip(int, int, Tooltip *);
+	void GetTooltip(int, int, Tooltip*);
 };

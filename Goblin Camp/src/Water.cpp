@@ -13,13 +13,12 @@ GNU General Public License for more details.
 
 You should have received a copy of the GNU General Public License 
 along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
-#include "stdafx.hpp"
 
 #include <cmath>
 
 #include <libtcod.hpp>
 #include <boost/lexical_cast.hpp>
-#include <boost/weak_ptr.hpp>
+#include <memory>
 
 #include "Random.hpp"
 #include "Logger.hpp"
@@ -31,12 +30,12 @@ along with Goblin Camp. If not, see <http://www.gnu.org/licenses/>.*/
 #include "Stats.hpp"
 
 WaterNode::WaterNode(const Coordinate& pos, int vdepth, int time) :
-	pos(pos), depth(vdepth),
-	graphic('?'), color(TCODColor(0,128,255)),
-	inertCounter(0), inert(false),
-	timeFromRiverBed(time),
-	filth(0),
-	coastal(false)
+		pos(pos), depth(vdepth),
+		graphic('?'), color(TCODColor(0, 128, 255)),
+		inertCounter(0), inert(false),
+		timeFromRiverBed(time),
+		filth(0),
+		coastal(false)
 {
 	UpdateGraphic();
 }
@@ -85,17 +84,21 @@ bool WaterNode::Update() {
 			if (timeFromRiverBed == 0 && Random::Generate(100) == 0) depth -= 1; //Evaporation
 			if (timeFromRiverBed > 0 && depth < RIVERDEPTH) depth += 10; //Water rushing from the river
 
-			std::vector<boost::weak_ptr<WaterNode> > waterList;
+			std::vector<std::weak_ptr<WaterNode> > waterList;
 			std::vector<Coordinate> coordList;
 			int depthSum = 0;
 
 			//Check if any of the surrounding tiles are low, this only matters if this tile is not low
 			bool onlyLowTiles = false;
-			if (!Map::Inst()->IsLow(pos)) {
-				for (int ix = pos.X()-1; ix <= pos.X()+1; ++ix) {
-					for (int iy = pos.Y()-1; iy <= pos.Y()+1; ++iy) {
-						Coordinate p(ix,iy);
-						if (Map::Inst()->IsInside(p)) {
+			if (!Map::Inst()->IsLow(pos))
+			{
+				for (int ix = pos.X() - 1; ix <= pos.X() + 1; ++ix)
+				{
+					for (int iy = pos.Y() - 1; iy <= pos.Y() + 1; ++iy)
+					{
+						Coordinate p(ix, iy);
+						if (Map::Inst()->IsInside(p))
+						{
 							if (p != pos && Map::Inst()->IsLow(p)) { 
 								onlyLowTiles = true;
 								break;
@@ -136,19 +139,21 @@ bool WaterNode::Update() {
 			}
 
 			if (timeFromRiverBed > 0) --timeFromRiverBed;
-			divided = ((double)depthSum/waterList.size());
+			divided = ((double)depthSum / waterList.size());
 
-			boost::shared_ptr<Item> item;
+			std::shared_ptr<Item> item;
 			if (!Map::Inst()->ItemList(pos)->empty())
-				item = Game::Inst()->GetItem(*Map::Inst()->ItemList(pos)->begin()).lock();
+				item = Game::Inst()->GetItem(*Map::Inst()->ItemList(pos)->begin());
 
 			//Filth and items flow off the map
 			Direction flow = Map::Inst()->GetFlow(pos);
 			Coordinate flowTarget = Coordinate::DirectionToCoordinate(flow) + pos;
-			if (!(Map::Inst()->IsInside(flowTarget))) {
-					if (filth > 0) {
-						Stats::Inst()->FilthFlowsOffEdge(std::min(filth, 10));
-						filth -= std::min(filth, 10);
+			if (!(Map::Inst()->IsInside(flowTarget)))
+			{
+				if (filth > 0)
+				{
+					Stats::Inst()->FilthFlowsOffEdge(std::min(filth, 10));
+					filth -= std::min(filth, 10);
 					}
 					if (item) {
 						Game::Inst()->RemoveItem(item);
@@ -157,18 +162,25 @@ bool WaterNode::Update() {
 			}
 
 			//Loop through neighbouring waternodes
-			for (unsigned int i = 0; i < waterList.size(); ++i) {
-				if (boost::shared_ptr<WaterNode> water = waterList[i].lock()) {
+			for (unsigned int i = 0; i < waterList.size(); ++i)
+			{
+				if (std::shared_ptr<WaterNode> water = waterList[i].lock())
+				{
 					water->depth = (int)divided;
 					water->timeFromRiverBed = timeFromRiverBed;
 					water->UpdateGraphic();
 
 					//So much filth it'll go anywhere
-					if (filth > 10 && Random::Generate(3) == 0) { filth -= 5; water->filth += 5; }
+					if (filth > 10 && Random::Generate(3) == 0)
+					{
+						filth -= 5;
+						water->filth += 5;
+					}
 					//Filth and items go with the flow
 					//TODO factorize
 					int x = pos.X(), y = pos.Y();
-					switch (flow) {
+					switch (flow)
+					{
 					case NORTH:
 						if (coordList[i].Y() < y) {
 							if (filth > 0) {
